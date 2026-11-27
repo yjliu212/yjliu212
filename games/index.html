@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1ea">
+  <title>常玩游戏</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --paper: #fffcf7;
+      --ink: #2c2a26;
+      --muted: #6f6a61;
+      --line: #e4dfd4;
+      --accent: #3d5a4c;
+      --accent-hover: #2f463c;
+      --ghost: #eeeadf;
+      --shadow: 0 10px 30px rgba(44, 42, 38, 0.08);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header p.kicker {
+      margin: 0 0 8px;
+      letter-spacing: 0.18em;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 650;
+      letter-spacing: 0.04em;
+    }
+
+    .lead {
+      margin: 0 auto;
+      max-width: 32em;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cover {
+      aspect-ratio: 4 / 3;
+      background: #ddd6c8;
+      overflow: hidden;
+    }
+
+    .cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 18px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .platform {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: #e8efe9;
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 8px;
+    }
+
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 650;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      min-height: 48px;
+      padding: 0 20px;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 140px;
+    }
+
+    .btn-play {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-play:hover { background: var(--accent-hover); }
+
+    .btn-embed {
+      background: var(--ghost);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .btn-embed:hover { background: #e5e0d4; }
+
+    .alts {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .alts li { margin-top: 6px; }
+
+    .alts a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .alts a:hover { text-decoration: underline; }
+
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    footer a { color: var(--accent); }
+
+    /* Embed overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 26, 23, 0.72);
+      display: none;
+      align-items: stretch;
+      justify-content: center;
+      padding: 12px;
+      z-index: 20;
+    }
+
+    .overlay.open { display: flex; }
+
+    .embed-panel {
+      background: var(--paper);
+      border-radius: 16px;
+      width: min(1100px, 100%);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .embed-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .embed-bar h3 {
+      margin: 0;
+      font-size: 16px;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .embed-bar a, .embed-bar button {
+      appearance: none;
+      border: 0;
+      background: var(--ghost);
+      color: var(--ink);
+      border-radius: 999px;
+      min-height: 40px;
+      padding: 0 14px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .embed-frame {
+      flex: 1;
+      border: 0;
+      width: 100%;
+      background: #111;
+    }
+
+    body.embed-open { overflow: hidden; }
+
+    @media (max-width: 520px) {
+      .page { padding: 24px 14px 48px; }
+      .card h2 { font-size: 22px; }
+      .embed-bar { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <p class="kicker">个人收藏</p>
+      <h1>常玩游戏</h1>
+      <p class="lead">点进去就是这三款，不用再去 wgame80 翻列表。游戏仍在原站打开，本页只做入口。</p>
+    </header>
+
+    <main id="cards" class="cards"></main>
+
+    <footer>
+      游戏来自 <a href="https://wgame80.com/" target="_blank" rel="noopener">80后经典游戏网</a>。以后要加新游戏，改页面顶部的游戏列表即可。
+    </footer>
+  </div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="embed-panel">
+      <div class="embed-bar">
+        <h3 id="embed-title">在本页玩</h3>
+        <a id="embed-newtab" href="#" target="_blank" rel="noopener">新标签打开</a>
+        <button type="button" id="embed-close">关闭</button>
+      </div>
+      <iframe class="embed-frame" id="embed-frame" title="游戏页面" allow="autoplay; fullscreen; gamepad; screen-wake-lock" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <script>
+    // 以后加游戏：往这个数组里再加一项即可。
+    const GAMES = [
+      {
+        name: "坦克大战",
+        subtitle: "Battle City / 打坦克",
+        platform: "FC",
+        url: "https://wgame80.com/fc/game/398.html?title=%E5%9D%A6%E5%85%8B%E5%A4%A7%E6%88%98%EF%BC%88%E6%89%93%E5%9D%A6%E5%85%8B%EF%BC%8CBattle%20City%EF%BC%89",
+        cover: "https://imgs.wgame80.com/storage/game-covers/fc/65185a71dbbc4c2be3cdb80182b10f761d75e848.webp",
+        embed: true,
+        alternates: [
+          { name: "对战版坦克大战", url: "https://wgame80.com/fc/game/458.html?title=%E5%AF%B9%E6%88%98%E7%89%88%E5%9D%A6%E5%85%8B%E5%A4%A7%E6%88%98" }
+        ]
+      },
+      {
+        name: "恐龙快打",
+        subtitle: "Cadillacs and Dinosaurs",
+        platform: "街机 · CAPCOM",
+        url: "https://wgame80.com/capcom/game/1108.html?title=%E6%81%90%E9%BE%99%E5%BF%AB%E6%89%93",
+        cover: "https://imgs.wgame80.com/storage/game-covers/cps1/dino.webp",
+        embed: true,
+        alternates: [
+          { name: "同一款（街机分类页）", url: "https://wgame80.com/arcade/game/1108.html?title=%E6%81%90%E9%BE%99%E5%BF%AB%E6%89%93" },
+          { name: "DOS 版恐龙快打", url: "https://wgame80.com/dos/game/1999.html?title=%E6%81%90%E9%BE%99%E5%BF%AB%E6%89%93" }
+        ]
+      },
+      {
+        name: "名将",
+        subtitle: "Captain Commando",
+        platform: "街机 · CAPCOM",
+        url: "https://wgame80.com/capcom/game/1105.html?title=%E5%90%8D%E5%B0%86",
+        cover: "https://imgs.wgame80.com/storage/game-covers/cps1/captcomm.webp",
+        embed: true,
+        alternates: [
+          { name: "同一款（街机分类页）", url: "https://wgame80.com/arcade/game/1105.html?title=%E5%90%8D%E5%B0%86" }
+        ]
+      }
+    ];
+
+    const cards = document.getElementById("cards");
+    const overlay = document.getElementById("overlay");
+    const frame = document.getElementById("embed-frame");
+    const embedTitle = document.getElementById("embed-title");
+    const embedNewtab = document.getElementById("embed-newtab");
+    const embedClose = document.getElementById("embed-close");
+
+    function closeEmbed() {
+      overlay.classList.remove("open");
+      overlay.hidden = true;
+      document.body.classList.remove("embed-open");
+      frame.src = "about:blank";
+    }
+
+    function openEmbed(game) {
+      embedTitle.textContent = game.name;
+      embedNewtab.href = game.url;
+      frame.src = game.url;
+      overlay.hidden = false;
+      overlay.classList.add("open");
+      document.body.classList.add("embed-open");
+    }
+
+    function render() {
+      const html = GAMES.map((game, index) => {
+        const alts = (game.alternates || []).map(alt =>
+          `<li>其他版本：<a href="${alt.url}" target="_blank" rel="noopener">${alt.name}</a></li>`
+        ).join("");
+        const embedBtn = game.embed
+          ? `<button type="button" class="btn btn-embed" data-embed="${index}">本页玩</button>`
+          : "";
+        return `
+          <article class="card">
+            <div class="cover">
+              <img src="${game.cover}" alt="${game.name}封面" loading="lazy">
+            </div>
+            <div class="card-body">
+              <span class="platform">${game.platform}</span>
+              <h2>${game.name}</h2>
+              <p class="subtitle">${game.subtitle}</p>
+              <div class="actions">
+                <a class="btn btn-play" href="${game.url}" target="_blank" rel="noopener">开始玩</a>
+                ${embedBtn}
+              </div>
+              ${alts ? `<ul class="alts">${alts}</ul>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+      cards.innerHTML = html;
+    }
+
+    cards.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-embed]");
+      if (!btn) return;
+      const game = GAMES[Number(btn.getAttribute("data-embed"))];
+      if (game) openEmbed(game);
+    });
+
+    embedClose.addEventListener("click", closeEmbed);
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay) closeEmbed();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && overlay.classList.contains("open")) closeEmbed();
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -26,6 +26,8 @@ I am a seasoned geoscientist with over 15 years of experience in rock physics, q
 **Fun Stuff and Web Apps:**
 - **[Rock Physics Templates (RPTs)](https://www.rockphysicstemplates.com):** A web app designed to streamline rock physics analysis by allowing users to input, visualize, and manipulate rock physics templates. The app supports dynamic column creation, formula-based calculations, normalization, and neural networks.
 
+- **[常玩游戏](https://yjliu212.github.io/yjliu212/games/):** A simple personal page for quickly opening three favorite retro games.
+
 ## Connect with Me
 
 - **Email:** [yjliu2007@gmail.com](mailto:yjliu2007@gmail.com)
