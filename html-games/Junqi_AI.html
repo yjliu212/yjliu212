@@ -1035,6 +1035,523 @@
     if (level === 'normal') return 0.8 * ev + 0.4 * pos - 0.4 * threat + rng() * 14;
     return ev + info + pos - 0.85 * threat + rng() * 1.2;
   }
+  /* ======================= 困难 AI：信念视图上的战术搜索 =======================
+   * 严格不作弊：只读取 buildView() 的结果（暗子 = 概率分布），从不读取未公开敌子的真实类型。
+   * - 内部表示：一维格子数组 + 棋子表（类型化数组），撤销栈实现 make/unmake，无 JSON 深拷贝。
+   * - 迭代加深 alpha-beta（深度 1 → 3，即 我→敌→我→静态评估），对暗子交战使用机会节点
+   *   （胜/负/同归/夺旗 四种结果按信念分布加权，并按结果对暗子分布做贝叶斯条件化）。
+   * - 敌方走子按“该子可动概率”（非地雷/军旗）或“是工兵的概率”（铁路拐弯）加权混合。
+   * - 叶子评估：期望子力 + 对手下一手最佳吃子威胁 + 军旗一步/两步威胁 + 入侵者接近惩罚。
+   * - 根节点：必吃敌方已知军旗；若存在不让军旗下一手被吃的着法，则拒绝所有让军旗暴露的着法。
+   * - 时间预算 HARD_TIME_MS + 节点上限，每 256 个节点检查一次时钟。 */
+  var HARD_TIME_MS = 120, HARD_NODE_CAP = 150000, HARD_MAX_DEPTH = 3;
+  var HX = (function () {
+    var N = ROWS * COLS, WIN = 5000, INF = 1e9;
+    // 威胁权重 / 第二威胁权重 / 两步夺旗风险权重 / 入侵接近权重 / 对手“知道自己棋子类型”的选择性系数（自对弈调参）
+    var TW = 0.85, T2 = 0.3, R2W = 260, PROXW = 10, SEL = 0.5;
+    var VAL = new Float64Array(12), OUTT = new Int8Array(144), EOF = new Float64Array(144);
+    var k0, k1;
+    for (k0 = 0; k0 < 12; k0++) {
+      VAL[k0] = VALUE[TYPES[k0]];
+      for (k1 = 0; k1 < 12; k1++) {
+        var rc = resolveCombat(TYPES[k0], TYPES[k1]);
+        OUTT[k0 * 12 + k1] = rc.flagCaptured ? 3 : rc.outcome === 'win' ? 0 : rc.outcome === 'lose' ? 1 : 2;
+        EOF[k0 * 12 + k1] = EO[k0][k1];
+      }
+    }
+    var ONEHOT = [];
+    for (k0 = 0; k0 < 12; k0++) { var oh = new Float64Array(12); oh[k0] = 1; ONEHOT.push(oh); }
+    var CAMPF = new Uint8Array(N), HQF = new Uint8Array(N), HASRAIL = new Uint8Array(N);
+    var ROAD = [], RAILN = [], RAYS = [];
+    (function () {
+      for (var s = 0; s < N; s++) {
+        CAMPF[s] = CAMPSET[s] ? 1 : 0; HQF[s] = HQSET[s] ? 1 : 0;
+        ROAD.push(Int16Array.from(roadAdj[s])); RAILN.push(Int16Array.from(railAdj[s]));
+        HASRAIL[s] = railAdj[s].length ? 1 : 0;
+        var rays = [], r = (s / COLS) | 0, c = s % COLS;
+        if (HASRAIL[s]) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var ray = [], cr = r, cc = c, ci = s;
+          while (true) {
+            var nr = cr + d[0], nc = cc + d[1];
+            if (!inBoard(nr, nc)) break;
+            var ni = idx(nr, nc);
+            if (railAdj[ci].indexOf(ni) < 0) break;
+            ray.push(ni); cr = nr; cc = nc; ci = ni;
+          }
+          if (ray.length) rays.push(Int16Array.from(ray));
+        });
+        RAYS.push(rays);
+      }
+    })();
+
+    /* ---------- 搜索状态 ---------- */
+    var MAXP = 64;
+    var sq = new Int16Array(N), pos = new Int16Array(MAXP), pside = new Int8Array(MAXP), ptyp = new Int8Array(MAXP);
+    var pdist = new Array(MAXP), pval = new Float64Array(MAXP), npc = 0, mat = 0, myFlag = -1;
+    var FLAGNB = new Uint8Array(N), FR = 0, FC = 0;
+    var US = 8192, UK = new Int8Array(US), UA = new Int32Array(US), UB = new Int32Array(US), UD = new Array(US), UV = new Float64Array(US), ulen = 0;
+    function setSq(s, v) { UK[ulen] = 0; UA[ulen] = s; UB[ulen] = sq[s]; ulen++; sq[s] = v; }
+    function setPos(i, s) { UK[ulen] = 1; UA[ulen] = i; UB[ulen] = pos[i]; ulen++; pos[i] = s; }
+    function pushMat() { UK[ulen] = 3; UV[ulen] = mat; ulen++; }
+    function setDist(i, d) {
+      if (pdist[i] === d) return;
+      pushMat();
+      UK[ulen] = 2; UA[ulen] = i; UD[ulen] = pdist[i]; UV[ulen] = pval[i]; ulen++;
+      var nv = 0;
+      for (var k = 0; k < 12; k++) nv += d[k] * VAL[k];
+      var sg = pside[i] ? -1 : 1;
+      mat += sg * (nv - pval[i]); pdist[i] = d; pval[i] = nv;
+    }
+    function kill(i) { pushMat(); mat -= (pside[i] ? -1 : 1) * pval[i]; setSq(pos[i], -1); setPos(i, -1); }
+    function moveP(i, to) { setSq(pos[i], -1); setSq(to, i); setPos(i, to); }
+    function undoTo(mk) {
+      while (ulen > mk) {
+        ulen--;
+        var kd = UK[ulen];
+        if (kd === 0) sq[UA[ulen]] = UB[ulen];
+        else if (kd === 1) pos[UA[ulen]] = UB[ulen];
+        else if (kd === 2) { pdist[UA[ulen]] = UD[ulen]; pval[UA[ulen]] = UV[ulen]; UD[ulen] = null; }
+        else mat = UV[ulen];
+      }
+    }
+    // 条件化分布：只保留满足 OUTT 结果 o 的类型。meAtt: 我方(已知 A)攻击该暗子；否则暗子攻击我方已知 D。
+    function condOut(d, A, o, meAtt, mass) {
+      var nd = new Float64Array(12), inv = 1 / mass;
+      for (var k = 0; k < 12; k++) {
+        if (d[k] <= 0) continue;
+        if ((meAtt ? OUTT[A * 12 + k] : OUTT[k * 12 + A]) === o) nd[k] = d[k] * inv;
+      }
+      return nd;
+    }
+    function condMovable(d, q) {
+      var nd = new Float64Array(12), inv = 1 / q;
+      for (var k = 0; k < 10; k++) nd[k] = d[k] * inv;
+      return nd;
+    }
+
+    /* ---------- 走法生成（单子，写入 GB：目标格 | 256=仅工兵拐弯可达） ---------- */
+    var GB = new Int32Array(160), stamp = new Int32Array(N), stampId = 0, vis = new Int32Array(N), visId = 0, QB = new Int16Array(N + 4);
+    function genPiece(i, wantEng, engCertain) {
+      var s = pos[i], me = pside[i], n = 0, k, t, q;
+      stampId++;
+      var ra = ROAD[s];
+      for (k = 0; k < ra.length; k++) {
+        t = ra[k]; q = sq[t];
+        if (q < 0 || (pside[q] !== me && !CAMPF[t])) { stamp[t] = stampId; GB[n++] = t; }
+      }
+      if (!HASRAIL[s]) return n;
+      if (!engCertain) {
+        var rays = RAYS[s];
+        for (var a = 0; a < rays.length; a++) {
+          var ray = rays[a];
+          for (var j = 0; j < ray.length; j++) {
+            t = ray[j]; q = sq[t];
+            if (q < 0) { if (stamp[t] !== stampId) { stamp[t] = stampId; GB[n++] = t; } continue; }
+            if (pside[q] !== me && !CAMPF[t] && stamp[t] !== stampId) { stamp[t] = stampId; GB[n++] = t; }
+            break;
+          }
+        }
+      }
+      if (engCertain || wantEng) {
+        var flag = engCertain ? 0 : 256, head = 0, tail = 0;
+        visId++; vis[s] = visId; QB[tail++] = s;
+        while (head < tail) {
+          var nb = RAILN[QB[head++]];
+          for (k = 0; k < nb.length; k++) {
+            t = nb[k];
+            if (vis[t] === visId) continue;
+            vis[t] = visId; q = sq[t];
+            if (q < 0) { if (stamp[t] !== stampId) { stamp[t] = stampId; GB[n++] = t | flag; } QB[tail++] = t; }
+            else if (pside[q] !== me && !CAMPF[t] && stamp[t] !== stampId) { stamp[t] = stampId; GB[n++] = t | flag; }
+          }
+        }
+      }
+      return n;
+    }
+
+    /* ---------- 叶子评估（轮到对手走） ---------- */
+    var thr = new Int32Array(N), thrId = 0, lastRisk1 = 0, lastDanger = false;
+    function leafEval(mark) {
+      if (mark) thrId++;
+      var b1 = 0, b2 = 0, surv = 1, surv2 = 1, prox = 0;
+      for (var i = 0; i < npc; i++) {
+        if (pside[i] !== 1) continue;
+        var s = pos[i];
+        if (s < 0 || HQF[s]) continue;
+        var d = pdist[i], mov = 1 - d[10] - d[11];
+        if (mov < 0.02) continue;
+        var eng = d[8], n = genPiece(i, eng > 0.02, eng > 0.999), reach2 = 0, adjF = false;
+        for (var j = 0; j < n; j++) {
+          var g0 = GB[j], t = g0 & 255, eo = g0 & 256, q = sq[t], pm = eo ? eng : mov;
+          if (q >= 0) {
+            var D = ptyp[q];
+            if (D === 11) { surv *= 1 - pm; adjF = true; continue; }
+            var g = 0;
+            if (eo) { g = EOF[96 + D]; g = eng * (g > 0 ? g : (1 - SEL) * g); }
+            else for (var k = 0; k < 10; k++) { if (d[k] > 0) { var ek = EOF[k * 12 + D]; g += d[k] * (ek > 0 ? ek : (1 - SEL) * ek); } }
+            if (g > 0) {
+              if (mark) thr[t] = thrId;
+              if (g > b1) { b2 = b1; b1 = g; } else if (g > b2) b2 = g;
+            }
+          }
+          if (FLAGNB[t] && pm > reach2) reach2 = pm;
+        }
+        if (reach2 > 0 && !adjF) surv2 *= 1 - reach2;
+        var dd = Math.abs(((s / COLS) | 0) - FR) + Math.abs(s % COLS - FC);
+        if (dd <= 3) prox += mov * (4 - dd);
+      }
+      lastRisk1 = 1 - surv;
+      lastDanger = lastRisk1 > 0.005 || surv2 < 0.995 || prox > 0;
+      return mat - TW * (b1 + T2 * b2) - WIN * lastRisk1 - R2W * (1 - surv2) - PROXW * prox;
+    }
+
+    /* ---------- 搜索 ---------- */
+    var nodes = 0, deadline = 0, nodeCap = 0, aborted = false;
+    var now = (typeof performance !== 'undefined' && performance.now) ? function () { return performance.now(); } : function () { return Date.now(); };
+    function tick() {
+      nodes++;
+      if ((nodes & 255) === 0 && (now() > deadline || nodes > nodeCap)) aborted = true;
+      return aborted;
+    }
+    var MB = [], MS = [];
+    for (k0 = 0; k0 < 12; k0++) { MB.push(new Int32Array(512)); MS.push(new Float64Array(512)); }
+    function sortMoves(mb, ms, n) {
+      for (var a = 1; a < n; a++) {
+        var m = mb[a], v = ms[a], b = a - 1;
+        while (b >= 0 && ms[b] < v) { mb[b + 1] = mb[b]; ms[b + 1] = ms[b]; b--; }
+        mb[b + 1] = m; ms[b + 1] = v;
+      }
+    }
+    function fdist(t) { return Math.abs(((t / COLS) | 0) - FR) + Math.abs(t % COLS - FC); }
+
+    // 我方走子（含机会节点），返回走后局面值
+    function myMove(from, to, depth, alpha, beta, ply) {
+      var i = sq[from], A = ptyp[i], e = sq[to], mk = ulen, v;
+      if (e < 0) { moveP(i, to); v = minNode(depth - 1, alpha, beta, ply + 1); undoTo(mk); return v; }
+      var d = pdist[e], mw = 0, ml = 0, mb = 0, mf = 0;
+      for (var k = 0; k < 12; k++) {
+        var p = d[k];
+        if (p <= 0) continue;
+        var o = OUTT[A * 12 + k];
+        if (o === 0) mw += p; else if (o === 1) ml += p; else if (o === 2) mb += p; else mf += p;
+      }
+      if (mf > 0.999) return WIN;
+      var single = mw > 0.999 || ml > 0.999 || mb > 0.999;
+      var lo = single ? alpha : -INF, hi = single ? beta : INF;
+      var acc = mf * WIN, tot = mf;
+      if (mw > 1e-3) {
+        setDist(e, mw > 0.999 ? d : condOut(d, A, 0, true, mw)); kill(e); moveP(i, to);
+        acc += mw * minNode(depth - 1, lo, hi, ply + 1); tot += mw; undoTo(mk);
+      }
+      if (ml > 1e-3 && !aborted) {
+        kill(i); setDist(e, ml > 0.999 ? d : condOut(d, A, 1, true, ml));
+        acc += ml * minNode(depth - 1, lo, hi, ply + 1); tot += ml; undoTo(mk);
+      }
+      if (mb > 1e-3 && !aborted) {
+        setDist(e, mb > 0.999 ? d : condOut(d, A, 2, true, mb)); kill(e); kill(i);
+        acc += mb * minNode(depth - 1, lo, hi, ply + 1); tot += mb; undoTo(mk);
+      }
+      return tot > 0 ? acc / tot : leafEval(false);
+    }
+    // 敌方走子：返回在“该子确实能这样走”条件下的值
+    function oppMove(from, to, eo, q, depth, alpha, beta, ply, S) {
+      var i = sq[from], d = pdist[i], t = sq[to], mk = ulen, v, dm;
+      if (t >= 0 && ptyp[t] === 11) return -WIN;
+      if (eo) dm = ONEHOT[8];
+      else dm = (d[10] + d[11] > 1e-9) ? condMovable(d, q) : d;
+      if (t < 0) {
+        setDist(i, dm); moveP(i, to);
+        v = maxNode(depth - 1, alpha, beta, ply + 1); undoTo(mk); return v;
+      }
+      var D = ptyp[t], mw = 0, ml = 0, mb = 0;
+      for (var k = 0; k < 10; k++) {
+        var p = dm[k];
+        if (p <= 0) continue;
+        var o = OUTT[k * 12 + D];
+        if (o === 0) mw += p; else if (o === 1) ml += p; else mb += p;
+      }
+      var single = mw > 0.999 || ml > 0.999 || mb > 0.999;
+      var lo = single ? alpha : -INF, hi = single ? beta : INF, acc = 0, tot = 0, x;
+      // 对手知道自己的棋子类型：对它不利的结果分支，以 SEL 的比例改按“它改走别的”(S) 计
+      var sel = single || S !== S ? 0 : SEL;
+      if (mw > 1e-3) {
+        setDist(i, mw > 0.999 ? dm : condOut(dm, D, 0, false, mw)); kill(t); moveP(i, to);
+        x = maxNode(depth - 1, lo, hi, ply + 1); if (sel && S < x) x += sel * (S - x);
+        acc += mw * x; tot += mw; undoTo(mk);
+      }
+      if (ml > 1e-3 && !aborted) {
+        setDist(i, ml > 0.999 ? dm : condOut(dm, D, 1, false, ml)); kill(i);
+        x = maxNode(depth - 1, lo, hi, ply + 1); if (sel && S < x) x += sel * (S - x);
+        acc += ml * x; tot += ml; undoTo(mk);
+      }
+      if (mb > 1e-3 && !aborted) {
+        setDist(i, mb > 0.999 ? dm : condOut(dm, D, 2, false, mb)); kill(i); kill(t);
+        x = maxNode(depth - 1, lo, hi, ply + 1); if (sel && S < x) x += sel * (S - x);
+        acc += mb * x; tot += mb; undoTo(mk);
+      }
+      return tot > 0 ? acc / tot : leafEval(false);
+    }
+    function minNode(depth, alpha, beta, ply) {
+      if (tick()) return 0;
+      if (depth <= 0) return leafEval(false);
+      var mb = MB[ply], ms = MS[ply], n = 0, i, j;
+      for (i = 0; i < npc; i++) {
+        if (pside[i] !== 1) continue;
+        var s = pos[i];
+        if (s < 0 || HQF[s]) continue;
+        var d = pdist[i], mov = 1 - d[10] - d[11];
+        if (mov < 0.02) continue;
+        var eng = d[8], gn = genPiece(i, eng > 0.02, eng > 0.999), fd0 = fdist(s);
+        for (j = 0; j < gn; j++) {
+          var g0 = GB[j], t = g0 & 255, eo = g0 & 256, q = eo ? eng : mov;
+          if (q < 0.02) continue;
+          var tg = sq[t], sc;
+          if (tg >= 0) sc = ptyp[tg] === 11 ? 1e6 : 1000 + VAL[ptyp[tg]];
+          else sc = (fd0 - fdist(t)) * 10 + (fdist(t) <= 2 ? 50 : 0);
+          mb[n] = (s << 10) | g0; ms[n] = sc * q; n++;
+        }
+      }
+      if (!n) return leafEval(false);
+      sortMoves(mb, ms, n);
+      var best = INF, S = NaN;
+      for (j = 0; j < n; j++) {
+        var m = mb[j], from = m >> 10, to = m & 255, eo2 = m & 256;
+        var dd = pdist[sq[from]], qq = eo2 ? dd[8] : 1 - dd[10] - dd[11], v, eff;
+        if (SEL > 0 && S !== S && sq[to] >= 0) S = leafEval(false);
+        if (qq >= 0.999) { v = oppMove(from, to, eo2, qq, depth, alpha, beta, ply, S); eff = v; }
+        else {
+          if (S !== S) S = leafEval(false);
+          var rest = (1 - qq) * S;
+          v = oppMove(from, to, eo2, qq, depth, (alpha - rest) / qq, (beta - rest) / qq, ply, S);
+          eff = qq * v + rest;
+        }
+        if (aborted) return 0;
+        if (eff < best) {
+          best = eff;
+          if (best <= alpha) return best;
+          if (best < beta) beta = best;
+        }
+      }
+      return best;
+    }
+    function maxNode(depth, alpha, beta, ply) {
+      if (tick()) return 0;
+      if (depth <= 0) return mat;
+      var mb = MB[ply], ms = MS[ply], n = 0, i, j, best = -INF, myThr = 0, danger = false, last = depth === 1;
+      if (last) {
+        best = leafEval(true); myThr = thrId; danger = lastDanger;
+        if (best >= beta) return best;
+        if (best > alpha) alpha = best;
+      }
+      for (i = 0; i < npc; i++) {
+        if (pside[i] !== 0) continue;
+        var s = pos[i];
+        if (s < 0 || HQF[s] || ptyp[i] >= 10) continue;
+        var A = ptyp[i], gn = genPiece(i, false, A === 8), threatened = last && thr[s] === myThr;
+        for (j = 0; j < gn; j++) {
+          var t = GB[j] & 255, tg = sq[t], sc;
+          if (tg >= 0) {
+            var d = pdist[tg], ev = 0;
+            for (var k = 0; k < 12; k++) if (d[k] > 0) ev += d[k] * (k === 11 ? WIN : EOF[A * 12 + k]);
+            sc = 1000 + ev;
+          } else {
+            if (last && !threatened && !(danger && fdist(t) <= 2)) continue;
+            sc = threatened ? 100 + VAL[A] : 50 - fdist(t);
+          }
+          mb[n] = (s << 10) | t; ms[n] = sc; n++;
+        }
+      }
+      if (!n) return last ? best : -WIN;
+      sortMoves(mb, ms, n);
+      for (j = 0; j < n; j++) {
+        var m = mb[j], v = myMove(m >> 10, m & 255, depth, alpha, beta, ply);
+        if (aborted) return 0;
+        if (v > best) {
+          best = v;
+          if (best >= beta) return best;
+          if (best > alpha) alpha = best;
+        }
+      }
+      return best;
+    }
+
+    function load(view) {
+      npc = 0; mat = 0; myFlag = -1; ulen = 0;
+      sq.fill(-1); FLAGNB.fill(0);
+      for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+        var X = view.board[r][c];
+        if (!X) continue;
+        var i = npc++, s = idx(r, c), d;
+        sq[s] = i; pos[i] = s;
+        if (X.side === view.side) {
+          pside[i] = 0; ptyp[i] = TI[X.type]; d = ONEHOT[ptyp[i]];
+          if (X.type === '军旗') myFlag = s;
+        } else {
+          pside[i] = 1; ptyp[i] = -1;
+          if (X.type !== '?' && TI[X.type] != null) d = ONEHOT[TI[X.type]];
+          else {
+            d = new Float64Array(12);
+            var sum = 0, k;
+            for (k = 0; k < 12; k++) { d[k] = Math.max(0, +X.p[k] || 0); sum += d[k]; }
+            if (sum > 0) for (k = 0; k < 12; k++) d[k] /= sum; else for (k = 0; k < 12; k++) d[k] = 1 / 12;
+          }
+        }
+        pdist[i] = d;
+        var v = 0;
+        for (var k2 = 0; k2 < 12; k2++) v += d[k2] * VAL[k2];
+        pval[i] = v; mat += pside[i] ? -v : v;
+      }
+      if (myFlag >= 0) {
+        FR = (myFlag / COLS) | 0; FC = myFlag % COLS;
+        var nb = ROAD[myFlag];
+        FNB = [];
+        for (var j = 0; j < nb.length; j++) { FLAGNB[nb[j]] = 1; FNB.push(nb[j]); }
+      } else { FR = -99; FC = -99; FNB = []; }
+    }
+    /* ---------- 军旗两步威胁（只看军旗周边的选择性战术搜索，仅用信念视图） ----------
+     * 军旗总在大本营，大本营不在铁路上，故只有站在军旗邻格（FLAGNB）上的敌子能下一手夺旗。
+     * flagRisk1：当前（轮到对手）敌方下一手夺旗的概率。
+     * flagThreat2：对手“走到军旗邻格（或吃掉邻格上的我方子）→ 我方最佳应着 → 对手夺旗”的信念加权概率。 */
+    var FNB = [], TB = new Int32Array(160);
+    function flagRisk1() {
+      var surv = 1;
+      for (var a = 0; a < FNB.length; a++) {
+        var q = sq[FNB[a]];
+        if (q >= 0 && pside[q] === 1) { var d = pdist[q]; surv *= d[10] + d[11]; }
+      }
+      return 1 - surv;
+    }
+    // 轮到我方：在所有“吃掉军旗邻格上敌子”的应着中取最小剩余风险（其余着法不改变风险）
+    function flagDefend() {
+      var best = flagRisk1();
+      if (best < 1e-4) return best;
+      for (var i = 0; i < npc && best > 1e-4; i++) {
+        if (pside[i] !== 0) continue;
+        var s = pos[i], A = ptyp[i];
+        if (s < 0 || HQF[s] || A >= 10) continue;
+        var gn = genPiece(i, false, A === 8);
+        for (var j = 0; j < gn; j++) {
+          var t = GB[j] & 255, e = sq[t];
+          if (!FLAGNB[t] || e < 0 || pside[e] !== 1) continue;
+          var d = pdist[e], ms0 = 0, ms1 = 0, ms2 = 0, k, mk = ulen, acc = 0;
+          for (k = 0; k < 12; k++) {
+            if (d[k] <= 0) continue;
+            var o = OUTT[A * 12 + k];
+            if (o === 0) ms0 += d[k]; else if (o === 1) ms1 += d[k]; else if (o === 2) ms2 += d[k];
+          }
+          if (ms0 > 1e-4) { kill(e); acc += ms0 * flagRisk1(); undoTo(mk); }
+          if (ms1 > 1e-4) { setDist(e, condOut(d, A, 1, true, ms1)); acc += ms1 * flagRisk1(); undoTo(mk); }
+          if (ms2 > 1e-4) { kill(e); acc += ms2 * flagRisk1(); undoTo(mk); }
+          if (acc < best) best = acc;
+        }
+      }
+      return best;
+    }
+    // 对手知道自己棋子的类型：对每个敌子按其可能类型 k 分别取“最狠的接近着法”，再按信念加权求和；
+    // 不同敌子之间取最大（对手只能走一步）。
+    var TK = new Float64Array(10);
+    function flagThreat2() {
+      if (myFlag < 0) return 0;
+      var r1 = flagRisk1();
+      if (r1 > 0.999) return 1;
+      var worst = 0;
+      for (var i = 0; i < npc; i++) {
+        if (pside[i] !== 1) continue;
+        var s = pos[i];
+        if (s < 0 || HQF[s] || FLAGNB[s]) continue;
+        var d = pdist[i], mov = 1 - d[10] - d[11];
+        if (mov < 0.02) continue;
+        var eng = d[8], n = genPiece(i, eng > 0.02, eng > 0.999), j, k, m = 0;
+        for (j = 0; j < n; j++) if (FLAGNB[GB[j] & 255]) TB[m++] = GB[j];
+        if (!m) continue;
+        for (k = 0; k < 10; k++) TK[k] = 0;
+        for (j = 0; j < m; j++) {
+          var t = TB[j] & 255, eo = TB[j] & 256, tg = sq[t];
+          for (k = eo ? 8 : 0; k < (eo ? 9 : 10); k++) {
+            if (d[k] < 1e-3 || TK[k] > 0.999) continue;
+            if (tg >= 0 && OUTT[k * 12 + ptyp[tg]] !== 0) continue; // 攻击邻格上的我方子：只有获胜才占据邻格
+            var mk = ulen, v;
+            setDist(i, ONEHOT[k]);
+            if (tg >= 0) kill(tg);
+            moveP(i, t); v = flagDefend(); undoTo(mk);
+            if (v > TK[k]) TK[k] = v;
+          }
+        }
+        var tot = 0, sm = 0;
+        for (k = 0; k < 10; k++) { tot += d[k]; sm += d[k] * TK[k]; }
+        sm = tot > 0 ? sm / tot * mov : 0;
+        if (sm > worst) worst = sm;
+      }
+      return r1 + (1 - r1) * worst;
+    }
+    // 根着法走后（对交战结果按信念加权）：对手一手或两手内强行夺旗的风险
+    function rootRisk(from, to) {
+      if (myFlag < 0) return 0;
+      var i = sq[from], A = ptyp[i], e = sq[to], mk = ulen, r;
+      if (e < 0) { moveP(i, to); r = flagThreat2(); undoTo(mk); return r; }
+      var d = pdist[e], ms = [0, 0, 0, 0];
+      for (var k = 0; k < 12; k++) if (d[k] > 0) ms[OUTT[A * 12 + k]] += d[k];
+      var acc = 0, tot = ms[3];
+      if (ms[0] > 1e-3) { kill(e); moveP(i, to); acc += ms[0] * flagThreat2(); tot += ms[0]; undoTo(mk); }
+      if (ms[1] > 1e-3) { kill(i); setDist(e, condOut(d, A, 1, true, ms[1])); acc += ms[1] * flagThreat2(); tot += ms[1]; undoTo(mk); }
+      if (ms[2] > 1e-3) { kill(e); kill(i); acc += ms[2] * flagThreat2(); tot += ms[2]; undoTo(mk); }
+      return tot > 0 ? acc / tot : 0;
+    }
+    function rootInfo(P, T) {
+      if (!T) return 0;
+      var p = T.p, maxp = 0, info = 0;
+      for (var k = 0; k < 12; k++) if (p[k] > maxp) maxp = p[k];
+      if (maxp < 0.9 && VALUE[P.type] <= 18 && P.type !== '工兵') info = 6 * (1 - maxp);
+      if (P.type === '工兵' && p[10] > 0.3) info += 4 * p[10];
+      return info;
+    }
+
+    function choose(view, moves, rng, opts) {
+      opts = opts || {};
+      var t0 = now();
+      deadline = t0 + (opts.timeMs || HARD_TIME_MS); nodeCap = opts.nodeCap || HARD_NODE_CAP;
+      nodes = 0; aborted = false;
+      load(view);
+      var B = view.board, R = [], j;
+      for (j = 0; j < moves.length; j++) {
+        var mv = moves[j], f = idx(mv.from.r, mv.from.c), t = idx(mv.to.r, mv.to.c), T = B[mv.to.r][mv.to.c];
+        // 4. 已知/确定的敌方军旗：立即夺取
+        if (T && T.side !== view.side && sq[t] >= 0 && pdist[sq[t]][11] > 0.999) return mv;
+        var P = B[mv.from.r][mv.from.c];
+        R.push({ m: mv, f: f, t: t, bonus: positional(view, P, mv) + rootInfo(P, T) + rng() * 1.2, risk: 0, v1: 0, v: 0, done: false });
+      }
+      // 3. 军旗一步威胁：存在保旗着法时拒绝所有让军旗下一手可被吃的着法
+      var minRisk = 1;
+      for (j = 0; j < R.length; j++) { R[j].risk = rootRisk(R[j].f, R[j].t); if (R[j].risk < minRisk) minRisk = R[j].risk; }
+      var cand = R.filter(function (x) { return x.risk <= minRisk + 0.01; });
+      // 深度 1（完整，无剪枝）：用于排序与兜底
+      var dl = deadline, nc = nodeCap;
+      deadline = Infinity; nodeCap = Infinity;
+      for (j = 0; j < cand.length; j++) cand[j].v1 = cand[j].v = myMove(cand[j].f, cand[j].t, 1, -INF, INF, 0);
+      deadline = dl; nodeCap = nc; aborted = false;
+      cand.sort(function (a, b) { return (b.v1 + b.bonus) - (a.v1 + a.bonus); });
+      var best = cand[0], depthDone = 1, maxDepth = opts.maxDepth || HARD_MAX_DEPTH;
+      for (var D = 3; D <= maxDepth && !aborted; D += 2) {
+        var alphaT = -INF, bestD = null;
+        for (j = 0; j < cand.length; j++) {
+          var x = cand[j], v = myMove(x.f, x.t, D, alphaT - x.bonus, INF, 0);
+          if (aborted) break;
+          x.v = v;
+          if (v + x.bonus > alphaT) { alphaT = v + x.bonus; bestD = x; }
+        }
+        // cand[0] 是上一轮最佳，最先搜索；中途超时则只在已完成的着法中选（标准迭代加深做法）
+        if (bestD) { best = bestD; if (!aborted) depthDone = D; }
+        if (aborted) break;
+        cand.sort(function (a, b) { return a === best ? -1 : b === best ? 1 : (b.v + b.bonus) - (a.v + a.bonus); });
+        if (now() - t0 > (opts.timeMs || HARD_TIME_MS) * 0.15 || D + 2 > maxDepth) break;
+      }
+      choose.stats = { nodes: nodes, depth: depthDone, ms: now() - t0, aborted: aborted, minRisk: minRisk, value: best.v, cand: cand.length };
+      return best.m;
+    }
+    return { choose: choose };
+  })();
+  function hardChooseMove(view, moves, rng, opts) { return HX.choose(view, moves, rng, opts); }
+
   function randomMove(moves, rng) { return moves.length ? moves[Math.floor(rng() * moves.length) % moves.length] : null; }
   function aiChooseMove(state, side, level, rng) {
     rng = rng || Math.random;
@@ -1045,6 +1562,12 @@
     try {
       if (level === 'random') return randomMove(moves, rng);
       var view = buildView(state, side, !!state.mingqi);
+      if (level !== 'normal') {
+        // 困难：信念视图上的迭代加深 alpha-beta / 机会节点搜索；异常时退回原一层启发式
+        var hm = null;
+        try { hm = hardChooseMove(view, moves, rng); } catch (eh) { hm = null; }
+        if (hm) return hm;
+      }
       var scored = moves.map(function (m) { return { m: m, s: scoreMove(view, m, level, rng) }; });
       if (scored.some(function (x) { return !isFinite(x.s); })) return randomMove(moves, rng);
       if (level === 'normal' && rng() < 0.15) {
@@ -1099,7 +1622,8 @@
     swapInLayout: swapInLayout,
     newGameState: newGameState, applyMove: applyMove, legalMoves: legalMoves, allLegalMoves: allLegalMoves,
     resign: resign, computeDists: computeDists, buildView: buildView,
-    aiChooseMove: aiChooseMove, simulateGame: simulateGame, makeRng: makeRng,
+    aiChooseMove: aiChooseMove, simulateGame: simulateGame,
+    hardChooseMove: hardChooseMove, aiHardStats: function () { return HX.choose.stats; }, makeRng: makeRng,
     buildReplay: buildReplay, makeRecord: makeRecord
   };
   root.JunqiDebug = api;
