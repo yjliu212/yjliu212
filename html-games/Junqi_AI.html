@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1ea">
+  <title>军棋 vs 电脑 · 陆战棋人机对战</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --bg2: #f8f6f1;
+      --paper: #fffcf7;
+      --ink: #2c2a26;
+      --muted: #6f6a61;
+      --line: #e4dfd4;
+      --accent: #3d5a4c;
+      --accent-hover: #2f463c;
+      --ghost: #eeeadf;
+      --red: #b3261e;
+      --blue: #24538a;
+      --shadow: 0 10px 30px rgba(44, 42, 38, 0.08);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 18px 18px 40px; }
+    nav.top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; font-size: 13px; margin-bottom: 14px;
+    }
+    nav.top a { color: var(--muted); text-decoration: none; }
+    nav.top a:hover { color: var(--accent); text-decoration: underline; }
+    nav.top .kicker { letter-spacing: 0.18em; color: var(--muted); font-size: 12px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 350px;
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .board-card { padding: 12px; }
+    .board-wrap {
+      width: min(100%, calc((100vh - 120px) * 0.7715));
+      min-width: 280px;
+      margin: 0 auto;
+    }
+    #board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    #board .hit { cursor: pointer; }
+    #board text { pointer-events: none; }
+    .flash { animation: flash 0.9s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+    @keyframes flash {
+      0% { opacity: 0.95; transform: scale(0.5); }
+      100% { opacity: 0; transform: scale(1.6); }
+    }
+
+    .panel { padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+    .panel h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: 0.04em; }
+    .panel .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .sub .r { color: var(--red); font-weight: 600; }
+    .sub .b { color: var(--blue); font-weight: 600; }
+
+    .status {
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .status .main { font-size: 16px; font-weight: 650; }
+    .status .main.red { color: var(--red); }
+    .status .main.blue { color: var(--blue); }
+    .status .main.win { color: var(--accent); }
+    .status .detail { margin-top: 3px; font-size: 13px; color: var(--muted); min-height: 1.4em; }
+    .status .detail b.good { color: var(--accent); }
+    .status .detail b.bad { color: var(--red); }
+
+    .group { display: flex; flex-direction: column; gap: 8px; }
+    .group-title { font-size: 12px; color: var(--muted); letter-spacing: 0.12em; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      font: inherit; font-size: 14px; font-weight: 600;
+      min-height: 38px; padding: 0 14px;
+      border-radius: 999px; border: 1px solid transparent;
+      background: var(--ghost); color: var(--accent);
+      cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
+      touch-action: manipulation;
+    }
+    button:hover { background: #e4dfd0; }
+    button.primary { background: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.warn { background: #f6e7e2; color: #9a3a2a; }
+    button.warn.armed { background: #b3412f; color: #fff; }
+    button.active { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .opts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: 14px; }
+    .opts label { display: inline-flex; align-items: center; gap: 6px; user-select: none; }
+    select {
+      font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px;
+      border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+    }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+    .stats { display: flex; gap: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+    .stats span b { color: var(--ink); }
+    .log {
+      list-style: none; margin: 0; padding: 6px 8px;
+      max-height: 230px; overflow-y: auto;
+      background: var(--bg2); border: 1px solid var(--line); border-radius: 12px;
+      font-size: 13px;
+    }
+    .log { position: relative; }
+    .log li.jump { cursor: pointer; border-radius: 6px; }
+    .log li.jump:hover { background: #efeadd; }
+    .log li.active { background: #f2e6bf; box-shadow: inset 3px 0 0 #d9a520; }
+    .log li.active:hover { background: #efe0b0; }
+    .log li { padding: 4px 2px; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
+    .log li:last-child { border-bottom: 0; }
+    .log .n { color: #a39d91; font-variant-numeric: tabular-nums; margin-right: 4px; }
+    .log .rs { color: var(--red); }
+    .log .bs { color: var(--blue); }
+    .log .ev { color: #8a5a00; }
+    .log .empty { color: var(--muted); }
+    details { font-size: 13px; color: var(--muted); }
+    details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    details ul { padding-left: 18px; margin: 6px 0 0; }
+    .back { font-size: 13px; text-align: center; }
+    .back a { color: var(--muted); text-decoration: none; }
+    .back a:hover { color: var(--accent); text-decoration: underline; }
+
+    /* ---------- 复盘 ---------- */
+    .board-card.replaying { box-shadow: var(--shadow), 0 0 0 2px #e6d6a6; }
+    .review-cta, .replay-bar {
+      width: min(100%, calc((100vh - 120px) * 0.7715));
+      min-width: 280px; margin: 10px auto 2px;
+      background: var(--bg2); border: 1px solid var(--line); border-radius: 14px;
+    }
+    .review-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; font-size: 14px; color: var(--muted); }
+    .review-cta b { color: var(--ink); font-weight: 650; }
+    .replay-bar { padding: 10px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .rp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+    .rp-tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--accent); letter-spacing: 0.12em; }
+    .rp-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #d9a520; }
+    .rp-count { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+    .rp-controls { display: flex; justify-content: center; align-items: center; gap: 6px; }
+    .rp-controls button { min-width: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .rp-controls button svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+    .rp-controls #rpPlay { min-width: 96px; }
+    .rp-slider { width: 100%; margin: 0; height: 22px; accent-color: var(--accent); cursor: pointer; }
+    .rp-caption { font-size: 13px; color: var(--muted); min-height: 1.4em; text-align: center; overflow-wrap: anywhere; }
+    .rp-caption b.good { color: var(--accent); }
+    .rp-caption b.bad { color: var(--red); }
+    .rp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .rp-foot .acts { display: flex; gap: 8px; margin-left: auto; }
+    .seg { display: inline-flex; background: var(--ghost); border-radius: 999px; padding: 3px; gap: 2px; }
+    .seg button { min-height: 32px; padding: 0 12px; font-size: 13px; background: transparent; color: var(--muted); }
+    .seg button:hover { background: #e4dfd0; }
+    .seg button.on { background: var(--paper); color: var(--accent); box-shadow: 0 1px 3px rgba(44,42,38,0.12); }
+    .seg button:disabled:hover { background: transparent; }
+    .rp-hint { font-size: 12px; color: #a39d91; text-align: center; }
+    @media (min-width: 901px) {
+      .rp-caption { display: none; }
+      /* 复盘时让棋盘略缩小，保证控制条在一屏内 */
+      .board-card.replaying .board-wrap,
+      .board-card.replaying .replay-bar { width: min(100%, calc((100vh - 300px) * 0.7715)); min-width: 420px; }
+    }
+    @media (hover: none) { .rp-hint { display: none; } }
+
+    #toast {
+      position: fixed; left: 50%; top: 18px; transform: translate(-50%, -20px);
+      background: #2c2a26; color: #fffcf7; padding: 10px 16px; border-radius: 12px;
+      font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+      max-width: calc(100vw - 32px); text-align: center; z-index: 50;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #toast.err { background: #8f2f22; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .board-wrap { width: 100%; max-width: 560px; }
+      .review-cta, .replay-bar { width: 100%; max-width: 560px; }
+    }
+    @media (max-width: 520px) {
+      .app { padding: 12px 10px 32px; }
+      .board-card { padding: 6px; border-radius: 16px; }
+      .panel { padding: 14px; }
+      .board-wrap { min-width: 0; }
+      .review-cta, .replay-bar { min-width: 0; margin-top: 6px; }
+      .replay-bar { padding: 9px 8px; }
+      .rp-controls { gap: 4px; }
+      .rp-controls button { min-width: 42px; padding: 0 8px; }
+      .rp-controls #rpPlay { min-width: 84px; }
+      .seg button { padding: 0 10px; }
+      .rp-foot .acts button { padding: 0 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="top" aria-label="站点导航">
+      <a href="./index.html">← 返回小游戏目录</a>
+      <span class="kicker">陆战棋 · 人机对战</span>
+    </nav>
+    <div class="layout">
+      <div class="card board-card">
+        <div class="board-wrap">
+          <svg id="board" viewBox="0 0 520 674" role="img" aria-label="军棋棋盘"></svg>
+        </div>
+        <div class="review-cta" id="reviewCta" hidden>
+          <span id="reviewCtaText"><b>对局结束</b> · 回看每一步与电脑布局</span>
+          <button id="btnReviewCta" class="primary">进入复盘</button>
+        </div>
+        <div class="replay-bar" id="replayBar" hidden>
+          <div class="rp-head">
+            <span class="rp-tag">复盘</span>
+            <span class="rp-count" id="rpCount">第 0 / 0 步</span>
+          </div>
+          <div class="rp-controls" role="group" aria-label="复盘控制">
+            <button id="rpFirst" title="开局（Home）" aria-label="开局"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="2" height="10" rx="1"/><path d="M13 3.2v9.6a.6.6 0 0 1-.95.5L5.4 8.5a.6.6 0 0 1 0-1l6.65-4.8a.6.6 0 0 1 .95.5z"/></svg></button>
+            <button id="rpPrev" title="上一步（←）" aria-label="上一步"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3.2v9.6a.6.6 0 0 1-.95.5L4.4 8.5a.6.6 0 0 1 0-1l6.65-4.8a.6.6 0 0 1 .95.5z"/></svg></button>
+            <button id="rpPlay" class="primary" title="播放 / 暂停（空格）" aria-label="播放"></button>
+            <button id="rpNext" title="下一步（→）" aria-label="下一步"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.2v9.6a.6.6 0 0 0 .95.5l6.65-4.8a.6.6 0 0 0 0-1L4.95 2.7A.6.6 0 0 0 4 3.2z"/></svg></button>
+            <button id="rpLast" title="终局（End）" aria-label="终局"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.2v9.6a.6.6 0 0 0 .95.5l6.65-4.8a.6.6 0 0 0 0-1L3.95 2.7A.6.6 0 0 0 3 3.2z"/><rect x="12" y="3" width="2" height="10" rx="1"/></svg></button>
+          </div>
+          <input type="range" class="rp-slider" id="rpSlider" min="0" max="0" step="1" value="0" aria-label="复盘进度">
+          <div class="rp-caption" id="rpCaption" aria-live="polite"></div>
+          <div class="rp-foot">
+            <div class="seg" role="group" aria-label="复盘视角">
+              <button id="rpViewMing" title="显示双方真实棋子">明棋视角</button>
+              <button id="rpViewAn" title="只显示对局时可见的信息">暗棋视角</button>
+            </div>
+            <div class="acts">
+              <button id="rpExit">退出复盘</button>
+              <button id="rpNew" class="primary">再来一局</button>
+            </div>
+          </div>
+          <div class="rp-hint">← → 逐步 · 空格 播放/暂停 · Esc 退出 · 点击战况记录可跳转</div>
+        </div>
+      </div>
+      <aside class="card panel">
+        <div>
+          <h1>军棋 vs 电脑</h1>
+          <p class="sub"><span class="r">红方（你）</span>在下 · <span class="b">蓝方（电脑）</span>在上</p>
+        </div>
+        <div class="status" aria-live="polite">
+          <div class="main" id="statusMain">布局阶段</div>
+          <div class="detail" id="statusDetail"></div>
+        </div>
+
+        <div class="group" id="setupGroup">
+          <div class="group-title">布局</div>
+          <div class="row">
+            <button id="btnBalanced" class="active">均衡阵型</button>
+            <button id="btnAttack">强攻阵型</button>
+            <button id="btnRandom">随机合规布局</button>
+          </div>
+          <div class="row">
+            <button id="btnStart" class="primary">开始对战</button>
+          </div>
+        </div>
+
+        <div class="group" id="playGroup" hidden>
+          <div class="group-title">对局</div>
+          <div class="row">
+            <button id="btnReview">复盘</button>
+            <button id="btnResign" class="warn">认输</button>
+            <button id="btnRelayout">重新布局</button>
+            <button id="btnRestart" class="primary">重新开始</button>
+          </div>
+        </div>
+
+        <div class="opts">
+          <label>难度
+            <select id="level">
+              <option value="normal">普通</option>
+              <option value="hard" selected>困难</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="mingqi">明棋模式（显示电脑棋子）</label>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="group">
+          <div class="group-title">战况记录</div>
+          <ul class="log" id="log"></ul>
+        </div>
+
+        <details>
+          <summary>规则简介</summary>
+          <ul>
+            <li>司令 &gt; 军长 &gt; 师长 &gt; 旅长 &gt; 团长 &gt; 营长 &gt; 连长 &gt; 排长 &gt; 工兵；同级同归于尽。</li>
+            <li>炸弹与任何棋子同归于尽；地雷吃掉来犯棋子，只有工兵能排雷；地雷、军旗不能移动。</li>
+            <li>行营里的棋子不可被攻击；大本营里的棋子不能再移动。</li>
+            <li>铁路上可直线连续行进，工兵可沿铁路拐弯；山界只有左、中、右三处可通行。</li>
+            <li>夺取对方军旗或对方无棋可走即获胜。司令阵亡后须亮出己方军旗。</li>
+            <li>布局：军旗在大本营，地雷在后两排，炸弹不在第一排，行营留空。</li>
+            <li>暗棋下看不到电脑棋子；连续 200 步无交战判和。</li>
+          </ul>
+        </details>
+        <div class="back"><a href="./index.html">← 返回小游戏目录</a></div>
+      </aside>
+    </div>
+  </div>
+  <div id="toast" role="status"></div>
+
+<script>
+(function (root) {
+  'use strict';
+
+  /* ======================= 常量与棋盘 ======================= */
+  var ROWS = 12, COLS = 5;
+  var TYPES = ['司令', '军长', '师长', '旅长', '团长', '营长', '连长', '排长', '工兵', '炸弹', '地雷', '军旗'];
+  var TI = {}; TYPES.forEach(function (t, i) { TI[t] = i; });
+  var COUNTS = { 司令: 1, 军长: 1, 师长: 2, 旅长: 2, 团长: 2, 营长: 2, 连长: 3, 排长: 3, 工兵: 3, 炸弹: 2, 地雷: 3, 军旗: 1 };
+  var RANK = { 司令: 9, 军长: 8, 师长: 7, 旅长: 6, 团长: 5, 营长: 4, 连长: 3, 排长: 2, 工兵: 1, 炸弹: 0, 地雷: 0, 军旗: 0 };
+  var VALUE = { 司令: 100, 军长: 75, 师长: 52, 旅长: 36, 团长: 26, 营长: 18, 连长: 12, 排长: 9, 工兵: 16, 炸弹: 46, 地雷: 18, 军旗: 0 };
+  var IMMOVABLE = { 地雷: true, 军旗: true };
+  var CHAR = { 司: '司令', 军: '军长', 师: '师长', 旅: '旅长', 团: '团长', 营: '营长', 连: '连长', 排: '排长', 工: '工兵', 炸: '炸弹', 雷: '地雷', 旗: '军旗' };
+  var CAMPS = [[2, 1], [2, 3], [3, 2], [4, 1], [4, 3], [7, 1], [7, 3], [8, 2], [9, 1], [9, 3]];
+  var HQS = [[0, 1], [0, 3], [11, 1], [11, 3]];
+  var RAIL_ROWS = [1, 5, 6, 10];
+  var RAIL_COLS = [0, 4];
+  var QUIET_LIMIT = 200;
+  var SIDE_INFO = {
+    blue: { name: '蓝方', rows: [0, 5], back: [0, 1], front: 5, hq: [[0, 1], [0, 3]] },
+    red: { name: '红方', rows: [6, 11], back: [10, 11], front: 6, hq: [[11, 1], [11, 3]] }
+  };
+
+  function idx(r, c) { return r * COLS + c; }
+  function inBoard(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
+  function other(s) { return s === 'red' ? 'blue' : 'red'; }
+  var CAMPSET = {}, HQSET = {};
+  CAMPS.forEach(function (p) { CAMPSET[idx(p[0], p[1])] = true; });
+  HQS.forEach(function (p) { HQSET[idx(p[0], p[1])] = true; });
+  function isCamp(r, c) { return !!CAMPSET[idx(r, c)]; }
+  function isHQ(r, c) { return !!HQSET[idx(r, c)]; }
+  function sideOfRow(r) { return r <= 5 ? 'blue' : 'red'; }
+
+  var roadAdj = [], railAdj = [];
+  for (var i0 = 0; i0 < ROWS * COLS; i0++) { roadAdj.push([]); railAdj.push([]); }
+  function addEdge(adj, a, b) {
+    if (adj[a].indexOf(b) < 0) adj[a].push(b);
+    if (adj[b].indexOf(a) < 0) adj[b].push(a);
+  }
+  (function buildGraph() {
+    var r, c;
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
+      if (c + 1 < COLS) addEdge(roadAdj, idx(r, c), idx(r, c + 1));
+      if (r + 1 < ROWS && !(r === 5 && (c === 1 || c === 3))) addEdge(roadAdj, idx(r, c), idx(r + 1, c));
+    }
+    CAMPS.forEach(function (p) {
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (d) {
+        var nr = p[0] + d[0], nc = p[1] + d[1];
+        if (inBoard(nr, nc) && (nr <= 5) === (p[0] <= 5)) addEdge(roadAdj, idx(p[0], p[1]), idx(nr, nc));
+      });
+    });
+    RAIL_ROWS.forEach(function (rr) { for (var cc = 0; cc < COLS - 1; cc++) addEdge(railAdj, idx(rr, cc), idx(rr, cc + 1)); });
+    RAIL_COLS.forEach(function (cc) { for (var rr = 1; rr < 10; rr++) addEdge(railAdj, idx(rr, cc), idx(rr + 1, cc)); });
+    addEdge(railAdj, idx(5, 2), idx(6, 2));
+  })();
+  function isRail(r, c) { return railAdj[idx(r, c)].length > 0; }
+  function railEdges() {
+    var out = [];
+    for (var a = 0; a < ROWS * COLS; a++) railAdj[a].forEach(function (b) { if (b > a) out.push([a, b]); });
+    return out;
+  }
+  function roadEdges() {
+    var out = [];
+    for (var a = 0; a < ROWS * COLS; a++) roadAdj[a].forEach(function (b) { if (b > a) out.push([a, b]); });
+    return out;
+  }
+
+  /* ======================= 随机数 ======================= */
+  function mulberry32(seed) {
+    var a = (seed >>> 0) || 0x9e3779b9;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeRng(seed) { return mulberry32(seed == null ? (Math.random() * 4294967296) >>> 0 : seed); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length) % arr.length]; }
+  function shuffle(rng, arr) {
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+
+  /* ======================= 战斗 ======================= */
+  function resolveCombat(a, d) {
+    var res;
+    if (d === '军旗') res = 'win';
+    else if (a === '炸弹' || d === '炸弹') res = 'both';
+    else if (d === '地雷') res = (a === '工兵') ? 'win' : 'lose';
+    else if (IMMOVABLE[a]) res = 'lose';
+    else if (RANK[a] > RANK[d]) res = 'win';
+    else if (RANK[a] < RANK[d]) res = 'lose';
+    else res = 'both';
+    return {
+      outcome: res,
+      attackerSurvives: res === 'win',
+      defenderSurvives: res === 'lose',
+      flagCaptured: d === '军旗'
+    };
+  }
+  var EO = [];
+  (function () {
+    for (var a = 0; a < 12; a++) {
+      EO.push([]);
+      for (var d = 0; d < 12; d++) {
+        var r = resolveCombat(TYPES[a], TYPES[d]), v;
+        if (r.flagCaptured) v = 5000;
+        else if (r.outcome === 'win') v = VALUE[TYPES[d]];
+        else if (r.outcome === 'lose') v = -VALUE[TYPES[a]];
+        else v = VALUE[TYPES[d]] - VALUE[TYPES[a]];
+        EO[a].push(v);
+      }
+    }
+  })();
+
+  /* ======================= 布局 ======================= */
+  function toGlobalRow(side, lr) { return side === 'blue' ? lr : 11 - lr; }
+  function layoutFromRows(rows, side, mirror) {
+    var out = [];
+    for (var lr = 0; lr < 6; lr++) {
+      var chars = Array.from(rows[lr]);
+      for (var c = 0; c < 5; c++) {
+        var ch = chars[c];
+        if (ch === '+' || !CHAR[ch]) continue;
+        out.push({ r: toGlobalRow(side, lr), c: mirror ? 4 - c : c, type: CHAR[ch] });
+      }
+    }
+    return out;
+  }
+  var PRESETS = {
+    balanced: ['雷旗雷排连', '工雷团营工', '旅+炸+师', '连司+军排', '团+炸+旅', '师营工排连'],
+    aggressive: ['雷旗雷连排', '工雷营团排', '炸+工+营', '旅连+炸团', '师+排+旅', '司工军师连']
+  };
+
+  function validateLayout(layout, side) {
+    var errors = [];
+    var info = SIDE_INFO[side];
+    if (!info) return { ok: false, errors: ['未知阵营：' + side] };
+    if (!Array.isArray(layout)) return { ok: false, errors: ['布局数据格式错误'] };
+    var seen = {}, cnt = {};
+    TYPES.forEach(function (t) { cnt[t] = 0; });
+    var push = function (m) { if (errors.indexOf(m) < 0) errors.push(m); };
+    layout.forEach(function (p) {
+      if (!p || TI[p.type] == null) { push('存在未知棋子类型'); return; }
+      var r = p.r, c = p.c;
+      if (!(Number.isInteger(r) && Number.isInteger(c) && inBoard(r, c))) { push('棋子位置超出棋盘'); return; }
+      if (r < info.rows[0] || r > info.rows[1]) { push('棋子必须摆在己方半场'); return; }
+      if (seen[idx(r, c)]) push('同一格不能放两枚棋子');
+      seen[idx(r, c)] = true;
+      cnt[p.type]++;
+      if (isCamp(r, c)) push('行营在布局时必须为空');
+      if (p.type === '军旗' && !isHQ(r, c)) push('军旗必须放在大本营内');
+      if (p.type === '地雷' && info.back.indexOf(r) < 0) push('地雷只能放在最后两排');
+      if (p.type === '炸弹' && r === info.front) push('炸弹不能放在第一排（前线）');
+    });
+    TYPES.forEach(function (t) {
+      if (cnt[t] !== COUNTS[t]) push(t + '数量应为 ' + COUNTS[t] + ' 枚（当前 ' + cnt[t] + ' 枚）');
+    });
+    return { ok: errors.length === 0, errors: errors };
+  }
+
+  // 生成有策略的布局（本地坐标：第 0 行=大本营所在底线，第 5 行=前线）
+  function strategicLocal(rng) {
+    var g = [];
+    for (var r = 0; r < 6; r++) g.push([null, null, null, null, null]);
+    var left = {}; TYPES.forEach(function (t) { left[t] = COUNTS[t]; });
+    function free(lr, c) { return lr >= 0 && lr < 6 && c >= 0 && c < 5 && !g[lr][c] && !isCamp(lr, c); }
+    function okFor(t, lr, c) {
+      if (t === '军旗') return lr === 0 && (c === 1 || c === 3);
+      if (t === '地雷') return lr <= 1;
+      if (t === '炸弹') return lr !== 5;
+      return true;
+    }
+    function put(t, lr, c) {
+      if (left[t] > 0 && free(lr, c) && okFor(t, lr, c)) { g[lr][c] = t; left[t]--; return true; }
+      return false;
+    }
+    function putAny(t, cells) {
+      var cand = cells.filter(function (p) { return free(p[0], p[1]) && okFor(t, p[0], p[1]); });
+      if (!cand.length || left[t] <= 0) return false;
+      var p = pick(rng, cand);
+      return put(t, p[0], p[1]);
+    }
+    var all = [];
+    for (r = 0; r < 6; r++) for (var c = 0; c < 5; c++) if (!isCamp(r, c)) all.push([r, c]);
+    var back = all.filter(function (p) { return p[0] <= 1; });
+    var front = all.filter(function (p) { return p[0] === 5; });
+    var mid = [[1, 2], [2, 0], [2, 2], [2, 4], [3, 0], [3, 1], [3, 3], [3, 4], [4, 0], [4, 2], [4, 4]];
+
+    var fc = rng() < 0.5 ? 1 : 3, oc = 4 - fc;
+    put('军旗', 0, fc);
+    var style = rng();
+    if (style < 0.5) {
+      put('地雷', 0, fc - 1); put('地雷', 0, fc + 1); put('地雷', 1, fc);
+    } else if (style < 0.8) {
+      put('地雷', 1, fc);
+      var s1 = pick(rng, [[0, fc - 1], [0, fc + 1]]); put('地雷', s1[0], s1[1]);
+      var s2 = pick(rng, [[0, oc], [1, oc]]); put('地雷', s2[0], s2[1]);
+    } else {
+      put('地雷', 0, fc - 1); put('地雷', 0, fc + 1);
+      var s3 = pick(rng, [[1, oc], [0, oc]]); put('地雷', s3[0], s3[1]);
+    }
+    if (free(0, oc)) {
+      var decoy = pick(rng, left['地雷'] > 0 ? ['地雷', '地雷', '排长', '连长'] : ['排长', '连长', '营长', '排长']);
+      put(decoy, 0, oc);
+    }
+    var guard = 0;
+    while (left['地雷'] > 0 && guard++ < 10) putAny('地雷', back);
+    // 填补军旗旁未布雷的缺口
+    [[1, fc], [0, fc - 1], [0, fc + 1]].forEach(function (p) {
+      if (free(p[0], p[1])) put(pick(rng, ['团长', '营长', '旅长', '连长'].filter(function (t) { return left[t] > 0; }).concat(['连长'])), p[0], p[1]);
+    });
+    // 炸弹：二线左右各一
+    var bombCells = [[3, 1], [3, 3], [4, 2], [2, 2], [3, 0], [3, 4], [4, 0], [4, 4], [2, 0], [2, 4]];
+    putAny('炸弹', bombCells.filter(function (p) { return p[1] <= 2; }));
+    putAny('炸弹', bombCells.filter(function (p) { return p[1] >= 2; }));
+    // 司令、军长居二线，分居两翼
+    var hi = [[3, 1], [3, 3], [4, 2], [4, 0], [4, 4], [3, 0], [3, 4], [2, 2]];
+    putAny('司令', hi);
+    var sl = null;
+    for (r = 0; r < 6; r++) for (c = 0; c < 5; c++) if (g[r][c] === '司令') sl = [r, c];
+    var hi2 = sl ? hi.filter(function (p) { return (p[1] - 2) * (sl[1] - 2) <= 0 && !(p[0] === sl[0] && p[1] === sl[1]); }) : hi;
+    if (!putAny('军长', hi2)) putAny('军长', hi);
+    // 师长：一枚可能在前线，一枚在二线
+    if (rng() < 0.6) putAny('师长', front);
+    putAny('师长', mid);
+    // 工兵靠近铁路
+    var eng = [[1, 0], [1, 4], [2, 0], [2, 4], [5, 0], [5, 4], [1, 2], [1, 1], [1, 3], [3, 0], [3, 4]];
+    for (var k = 0; k < 3; k++) putAny('工兵', eng);
+    // 前线：中低级军官为主
+    var frontPref = ['排长', '排长', '连长', '连长', '营长', '团长', '旅长', '工兵'];
+    front.forEach(function (p) {
+      if (!free(p[0], p[1])) return;
+      var opts = frontPref.filter(function (t) { return left[t] > 0; });
+      if (opts.length) put(pick(rng, opts), p[0], p[1]);
+    });
+    // 其余随机（先放有限制的）
+    while (left['炸弹'] > 0) { if (!putAny('炸弹', all)) break; }
+    var rest = [];
+    TYPES.forEach(function (t) { for (var n = 0; n < left[t]; n++) rest.push(t); });
+    shuffle(rng, rest).forEach(function (t) { putAny(t, all); });
+    return g;
+  }
+  function localGridToLayout(g, side, mirror) {
+    var out = [];
+    for (var lr = 0; lr < 6; lr++) for (var c = 0; c < 5; c++) {
+      if (g[lr][c]) out.push({ r: toGlobalRow(side, lr), c: mirror ? 4 - c : c, type: g[lr][c] });
+    }
+    return out;
+  }
+  function generateLayout(side, rngOrSeed) {
+    var rng = typeof rngOrSeed === 'function' ? rngOrSeed : makeRng(rngOrSeed);
+    for (var attempt = 0; attempt < 30; attempt++) {
+      var g = strategicLocal(rng);
+      var lay = localGridToLayout(g, side, rng() < 0.5);
+      if (validateLayout(lay, side).ok) return lay;
+    }
+    return layoutFromRows(PRESETS.balanced, side, rng() < 0.5);
+  }
+  function generateRandomLayout(side, seed) {
+    // 纯随机但严格合规
+    var rng = makeRng(seed);
+    for (var attempt = 0; attempt < 50; attempt++) {
+      var cells = [];
+      for (var lr = 0; lr < 6; lr++) for (var c = 0; c < 5; c++) if (!isCamp(lr, c)) cells.push([lr, c]);
+      var g = []; for (lr = 0; lr < 6; lr++) g.push([null, null, null, null, null]);
+      var hq = pick(rng, [1, 3]); g[0][hq] = '军旗';
+      var back = shuffle(rng, cells.filter(function (p) { return p[0] <= 1 && !g[p[0]][p[1]]; }));
+      for (var m = 0; m < 3; m++) g[back[m][0]][back[m][1]] = '地雷';
+      var nf = shuffle(rng, cells.filter(function (p) { return p[0] !== 5 && !g[p[0]][p[1]]; }));
+      g[nf[0][0]][nf[0][1]] = '炸弹'; g[nf[1][0]][nf[1][1]] = '炸弹';
+      var rest = [];
+      TYPES.forEach(function (t) { if (t !== '军旗' && t !== '地雷' && t !== '炸弹') for (var n = 0; n < COUNTS[t]; n++) rest.push(t); });
+      shuffle(rng, rest);
+      var empt = cells.filter(function (p) { return !g[p[0]][p[1]]; });
+      empt.forEach(function (p, i) { g[p[0]][p[1]] = rest[i]; });
+      var lay = localGridToLayout(g, side, false);
+      if (validateLayout(lay, side).ok) return lay;
+    }
+    return layoutFromRows(PRESETS.balanced, side, false);
+  }
+  function generateAILayout(seed) { return generateLayout('blue', seed); }
+  function generateHumanLayout(preset, seed) {
+    if (preset === 'aggressive') return layoutFromRows(PRESETS.aggressive, 'red', false);
+    if (preset === 'random') return generateLayout('red', seed);
+    if (preset === 'pure-random') return generateRandomLayout('red', seed);
+    return layoutFromRows(PRESETS.balanced, 'red', false);
+  }
+  function swapInLayout(layout, a, b) {
+    var out = layout.map(function (p) { return { r: p.r, c: p.c, type: p.type }; });
+    var pa = null, pb = null;
+    out.forEach(function (p) {
+      if (p.r === a.r && p.c === a.c) pa = p;
+      if (p.r === b.r && p.c === b.c) pb = p;
+    });
+    if (!pa || !pb) return null;
+    var t = pa.type; pa.type = pb.type; pb.type = t;
+    return out;
+  }
+
+  /* ======================= 走法 ======================= */
+  // board[r][c] = {side, type, ...} 或 null。仅读取走子方棋子的类型与目标格的阵营。
+  function genMoves(board, r, c, engineer) {
+    var p = board[r][c];
+    if (!p) return [];
+    var out = [], seen = {};
+    function consider(i) {
+      if (seen[i]) return;
+      var tr = (i / COLS) | 0, tc = i % COLS, q = board[tr][tc];
+      if (!q) { seen[i] = 1; out.push({ r: tr, c: tc, attack: false }); }
+      else if (q.side !== p.side && !CAMPSET[i]) { seen[i] = 1; out.push({ r: tr, c: tc, attack: true }); }
+    }
+    var s = idx(r, c);
+    roadAdj[s].forEach(consider);
+    if (railAdj[s].length) {
+      if (engineer) {
+        var visited = {}; visited[s] = 1;
+        var queue = [s];
+        while (queue.length) {
+          var cur = queue.shift();
+          var nbs = railAdj[cur];
+          for (var k = 0; k < nbs.length; k++) {
+            var nb = nbs[k];
+            if (visited[nb]) continue;
+            visited[nb] = 1;
+            var q = board[(nb / COLS) | 0][nb % COLS];
+            if (!q) { consider(nb); queue.push(nb); }
+            else if (q.side !== p.side) consider(nb);
+          }
+        }
+      } else {
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var cr = r, cc = c, ci = s;
+          while (true) {
+            var nr = cr + d[0], nc = cc + d[1];
+            if (!inBoard(nr, nc)) break;
+            var ni = idx(nr, nc);
+            if (railAdj[ci].indexOf(ni) < 0) break;
+            var q2 = board[nr][nc];
+            if (!q2) { consider(ni); cr = nr; cc = nc; ci = ni; continue; }
+            if (q2.side !== p.side) consider(ni);
+            break;
+          }
+        });
+      }
+    }
+    return out;
+  }
+  function pieceCanMove(p, r, c) { return p && !IMMOVABLE[p.type] && !isHQ(r, c); }
+  function legalMoves(state, r, c) {
+    if (!state || !inBoard(r, c)) return [];
+    var p = state.board[r][c];
+    if (!pieceCanMove(p, r, c)) return [];
+    return genMoves(state.board, r, c, p.type === '工兵');
+  }
+  function allLegalMoves(state, side) {
+    var out = [];
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var p = state.board[r][c];
+      if (!p || p.side !== side) continue;
+      legalMoves(state, r, c).forEach(function (m) {
+        out.push({ from: { r: r, c: c }, to: { r: m.r, c: m.c }, attack: m.attack });
+      });
+    }
+    return out;
+  }
+
+  /* ======================= 情报（不作弊推理） ======================= */
+  function allowedAtInit(t, r, c, side) {
+    var info = SIDE_INFO[side];
+    if (t === '军旗') return isHQ(r, c);
+    if (t === '地雷') return info.back.indexOf(r) >= 0;
+    if (t === '炸弹') return r !== info.front;
+    return true;
+  }
+  function initIntel(board, observer) {
+    var enemy = other(observer), poss = {};
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var p = board[r][c];
+      if (p && p.side === enemy) poss[p.id] = TYPES.map(function (t) { return allowedAtInit(t, r, c, enemy); });
+    }
+    return { poss: poss, dead: TYPES.map(function () { return 0; }) };
+  }
+  // 返回 observer 视角下每枚敌方棋子的类型概率分布（只用公开信息与推理；full=true 时为明棋）
+  function computeDists(state, observer, full) {
+    var enemy = other(observer), intel = state.intel[observer];
+    var out = {}, unk = [];
+    var n = TYPES.map(function (t, k) { return COUNTS[t] - (intel ? intel.dead[k] : 0); });
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var p = state.board[r][c];
+      if (!p || p.side !== enemy) continue;
+      if (full || p.revealed) {
+        var oh = TYPES.map(function () { return 0; }); oh[TI[p.type]] = 1;
+        out[p.id] = oh; n[TI[p.type]] -= 1;
+      } else unk.push(p);
+    }
+    n = n.map(function (v) { return Math.max(0.02, v); });
+    var M = unk.map(function (p) {
+      var a = intel && intel.poss[p.id];
+      var row = TYPES.map(function (t, k) { return a ? (a[k] ? 1 : 0) : 1; });
+      if (!row.some(function (v) { return v > 0; })) row = TYPES.map(function () { return 1; });
+      return row;
+    });
+    for (var it = 0; it < 8; it++) {
+      for (var k = 0; k < 12; k++) {
+        var s = 0, i;
+        for (i = 0; i < M.length; i++) s += M[i][k];
+        if (s > 0) { var f = n[k] / s; for (i = 0; i < M.length; i++) M[i][k] *= f; }
+      }
+      for (i = 0; i < M.length; i++) {
+        var rs = 0;
+        for (k = 0; k < 12; k++) rs += M[i][k];
+        if (rs > 0) for (k = 0; k < 12; k++) M[i][k] /= rs;
+      }
+    }
+    unk.forEach(function (p, i) { out[p.id] = M[i]; });
+    return out;
+  }
+  function observeCombat(s, observer, mine, enemy, myRole, outcome, enemyDies, enemyIsPublicCommander) {
+    var intel = s.intel[observer];
+    var arr = intel.poss[enemy.id];
+    if (!arr) return;
+    function consistent(tt) {
+      if (myRole === 'attacker') return resolveCombat(mine.type, tt).outcome === outcome;
+      return !IMMOVABLE[tt] && resolveCombat(tt, mine.type).outcome === outcome;
+    }
+    var nu = arr.map(function (b, k) { return b && consistent(TYPES[k]); });
+    if (!nu.some(Boolean)) nu = TYPES.map(consistent);
+    if (enemyDies && !enemyIsPublicCommander && nu.some(function (b, k) { return b && k !== 0; })) nu[0] = false;
+    intel.poss[enemy.id] = nu;
+    if (enemyDies) {
+      if (enemyIsPublicCommander) intel.dead[0] += 1;
+      else {
+        var d = computeDists(s, observer, false)[enemy.id];
+        if (d) d.forEach(function (v, k) { intel.dead[k] += v; });
+      }
+      delete intel.poss[enemy.id];
+    }
+  }
+
+  /* ======================= 状态 ======================= */
+  function normPos(p) { return Array.isArray(p) ? { r: p[0], c: p[1] } : { r: p.r, c: p.c }; }
+  function cloneState(s) { return JSON.parse(JSON.stringify(s)); }
+  function findPiece(s, side, type) {
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var p = s.board[r][c];
+      if (p && p.side === side && p.type === type) return { p: p, r: r, c: c };
+    }
+    return null;
+  }
+  function newGameState(options) {
+    options = options || {};
+    var redLayout = options.redLayout || generateHumanLayout(options.redPreset || 'balanced', options.redSeed);
+    var blueLayout = options.blueLayout || generateAILayout(options.seed);
+    var vr = validateLayout(redLayout, 'red'), vb = validateLayout(blueLayout, 'blue');
+    if (!vr.ok) throw new Error('红方布局不合规：' + vr.errors.join('；'));
+    if (!vb.ok) throw new Error('蓝方布局不合规：' + vb.errors.join('；'));
+    var board = [];
+    for (var r = 0; r < ROWS; r++) board.push([null, null, null, null, null]);
+    var n = 0;
+    [['red', redLayout], ['blue', blueLayout]].forEach(function (e) {
+      e[1].forEach(function (p) {
+        board[p.r][p.c] = { id: e[0][0] + (n++), side: e[0], type: p.type, moved: false, revealed: false, init: [p.r, p.c] };
+      });
+    });
+    var s = {
+      board: board, turn: options.first || 'red', winner: null, reason: '',
+      ply: 0, quiet: 0, lastMove: null, log: [],
+      flagRevealed: { red: false, blue: false },
+      recent: { red: [], blue: [] },
+      mingqi: !!options.mingqi,
+      intel: {}
+    };
+    s.intel.red = initIntel(board, 'red');
+    s.intel.blue = initIntel(board, 'blue');
+    return s;
+  }
+  function performMove(s, f, t) {
+    var p = s.board[f.r][f.c], q = s.board[t.r][t.c];
+    var side = p.side, opp = other(side);
+    var entry = { n: s.ply + 1, side: side, id: p.id, type: p.type, from: [f.r, f.c], to: [t.r, t.c] };
+    p.moved = true;
+    var oi = s.intel[opp].poss[p.id];
+    if (oi) {
+      oi[TI['地雷']] = false; oi[TI['军旗']] = false;
+      if (!oi.some(Boolean)) s.intel[opp].poss[p.id] = TYPES.map(function (tt) { return !IMMOVABLE[tt]; });
+    }
+    if (!q) {
+      s.board[t.r][t.c] = p; s.board[f.r][f.c] = null; s.quiet++;
+    } else {
+      var res = resolveCombat(p.type, q.type);
+      entry.combat = { defId: q.id, defType: q.type, defSide: q.side, outcome: res.outcome, flag: res.flagCaptured };
+      var attDies = res.outcome !== 'win', defDies = res.outcome !== 'lose';
+      var cmdDead = [];
+      if (attDies && p.type === '司令') cmdDead.push(side);
+      if (defDies && q.type === '司令') cmdDead.push(opp);
+      observeCombat(s, side, p, q, 'attacker', res.outcome, defDies, cmdDead.indexOf(opp) >= 0);
+      observeCombat(s, opp, q, p, 'defender', res.outcome, attDies, cmdDead.indexOf(side) >= 0);
+      if (res.outcome === 'win') { s.board[t.r][t.c] = p; s.board[f.r][f.c] = null; }
+      else if (res.outcome === 'lose') { s.board[f.r][f.c] = null; }
+      else { s.board[f.r][f.c] = null; s.board[t.r][t.c] = null; }
+      s.quiet = 0;
+      if (res.flagCaptured) { s.winner = side; s.reason = SIDE_INFO[side].name + '夺取军旗'; }
+      entry.cmdDead = cmdDead;
+      cmdDead.forEach(function (sd) {
+        if (s.flagRevealed[sd]) return;
+        s.flagRevealed[sd] = true;
+        var fl = findPiece(s, sd, '军旗');
+        if (!fl) return;
+        fl.p.revealed = true;
+        (entry.flagShown = entry.flagShown || []).push({ side: sd, r: fl.r, c: fl.c });
+        var oin = s.intel[other(sd)];
+        Object.keys(oin.poss).forEach(function (id) { oin.poss[id][TI['军旗']] = false; });
+        oin.poss[fl.p.id] = TYPES.map(function (tt) { return tt === '军旗'; });
+      });
+    }
+    s.ply++;
+    s.lastMove = { from: [f.r, f.c], to: [t.r, t.c], side: side };
+    s.recent[side].push([f.r, f.c, t.r, t.c].join(','));
+    if (s.recent[side].length > 6) s.recent[side].shift();
+    s.log.push(entry);
+    if (!s.winner) {
+      s.turn = opp;
+      if (allLegalMoves(s, opp).length === 0) {
+        s.winner = side; s.reason = SIDE_INFO[opp].name + '无棋可走';
+      } else if (s.quiet >= QUIET_LIMIT) {
+        s.winner = 'draw'; s.reason = '连续 ' + QUIET_LIMIT + ' 步无交战，判和';
+      }
+    }
+    return entry;
+  }
+  function applyMove(state, from, to) {
+    try {
+      if (!state) return { ok: false, error: '无效状态', state: state };
+      if (state.winner) return { ok: false, error: '对局已结束', state: state };
+      var f = normPos(from), t = normPos(to);
+      if (!inBoard(f.r, f.c) || !inBoard(t.r, t.c)) return { ok: false, error: '坐标超出棋盘', state: state };
+      var p = state.board[f.r][f.c];
+      if (!p) return { ok: false, error: '起点没有棋子', state: state };
+      if (p.side !== state.turn) return { ok: false, error: '还没轮到该方', state: state };
+      var lm = legalMoves(state, f.r, f.c);
+      if (!lm.some(function (m) { return m.r === t.r && m.c === t.c; })) return { ok: false, error: '非法走法', state: state };
+      var s = cloneState(state);
+      var entry = performMove(s, f, t);
+      return { ok: true, state: s, result: entry };
+    } catch (e) {
+      return { ok: false, error: String(e && e.message || e), state: state };
+    }
+  }
+  function resign(state, side) {
+    var s = cloneState(state);
+    if (!s.winner) { s.winner = other(side); s.reason = SIDE_INFO[side].name + '认输'; }
+    return s;
+  }
+
+  /* ======================= 复盘 ======================= */
+  // 由开局布局 + 走法序列重建每一步的局面快照（纯函数，不触碰任何外部状态）。
+  function snapshotOf(s, entry) {
+    return {
+      ply: s.ply, turn: s.turn, winner: s.winner, reason: s.reason,
+      board: JSON.parse(JSON.stringify(s.board)),
+      lastMove: s.lastMove ? JSON.parse(JSON.stringify(s.lastMove)) : null,
+      entry: entry ? JSON.parse(JSON.stringify(entry)) : null,
+      flagRevealed: { red: s.flagRevealed.red, blue: s.flagRevealed.blue }
+    };
+  }
+  function buildReplay(record) {
+    var states = [];
+    try {
+      if (!record || !record.redLayout || !record.blueLayout) return { ok: false, error: '缺少开局布局', states: states };
+      var s = newGameState({ redLayout: record.redLayout, blueLayout: record.blueLayout, first: record.first || 'red' });
+      states.push(snapshotOf(s, null));
+      var moves = record.moves || [];
+      for (var i = 0; i < moves.length; i++) {
+        var f = normPos(moves[i].from), t = normPos(moves[i].to), n = i + 1;
+        if (s.winner) return { ok: false, error: '第 ' + n + ' 步之前对局已结束', states: states };
+        if (!inBoard(f.r, f.c) || !inBoard(t.r, t.c)) return { ok: false, error: '第 ' + n + ' 步坐标越界', states: states };
+        var p = s.board[f.r][f.c];
+        if (!p || p.side !== s.turn) return { ok: false, error: '第 ' + n + ' 步起点无本方棋子', states: states };
+        if (!legalMoves(s, f.r, f.c).some(function (m) { return m.r === t.r && m.c === t.c; })) return { ok: false, error: '第 ' + n + ' 步不合法', states: states };
+        var e = performMove(s, f, t);
+        var rc = moves[i].combat;
+        if (rc && (!e.combat || rc.outcome !== e.combat.outcome || rc.defType !== e.combat.defType)) return { ok: false, error: '第 ' + n + ' 步交战结果与记录不符', states: states };
+        states.push(snapshotOf(s, e));
+      }
+      return { ok: true, states: states, total: moves.length, result: record.result || null };
+    } catch (err) {
+      return { ok: false, error: String(err && err.message || err), states: states };
+    }
+  }
+  function makeRecord(redLayout, blueLayout, state, first) {
+    var cp = function (l) { return l.map(function (p) { return { r: p.r, c: p.c, type: p.type }; }); };
+    return {
+      version: 1, first: first || 'red',
+      redLayout: cp(redLayout), blueLayout: cp(blueLayout),
+      moves: (state ? state.log : []).map(function (e) {
+        return { n: e.n, side: e.side, type: e.type, from: e.from.slice(), to: e.to.slice(), combat: e.combat ? JSON.parse(JSON.stringify(e.combat)) : null };
+      }),
+      result: state && state.winner ? { winner: state.winner, reason: state.reason } : null
+    };
+  }
+
+  /* ======================= AI ======================= */
+  function buildView(state, side, full) {
+    var dists = computeDists(state, side, full);
+    var B = [], myFlag = null, flagGuess = null, enemyInMyHalf = 0;
+    for (var r = 0; r < ROWS; r++) {
+      var row = [];
+      for (var c = 0; c < COLS; c++) {
+        var p = state.board[r][c];
+        if (!p) { row.push(null); continue; }
+        if (p.side === side) {
+          var oh = TYPES.map(function () { return 0; }); oh[TI[p.type]] = 1;
+          row.push({ id: p.id, side: side, type: p.type, p: oh });
+          if (p.type === '军旗') myFlag = { r: r, c: c };
+        } else {
+          var d = dists[p.id] || TYPES.map(function () { return 1 / 12; });
+          var known = full || p.revealed;
+          row.push({ id: p.id, side: p.side, type: known ? p.type : '?', p: d, moved: p.moved });
+          if (!flagGuess || d[11] > flagGuess.p) flagGuess = { r: r, c: c, p: d[11] };
+          if (sideOfRow(r) === side) enemyInMyHalf++;
+        }
+      }
+      B.push(row);
+    }
+    return { board: B, side: side, myFlag: myFlag, flagGuess: flagGuess, enemyInMyHalf: enemyInMyHalf, recent: (state.recent && state.recent[side]) || [] };
+  }
+  function cloneB(B) { return B.map(function (row) { return row.slice(); }); }
+  function enemyThreat(B, side) {
+    var best = 0, second = 0;
+    function add(g) {
+      if (g <= 0) return;
+      if (g > best) { second = best; best = g; } else if (g > second) second = g;
+    }
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var X = B[r][c];
+      if (!X || X.side === side || isHQ(r, c)) continue;
+      var p = X.p;
+      if (1 - p[10] - p[11] < 0.02) continue;
+      var normal = genMoves(B, r, c, false), seen = {};
+      for (var i = 0; i < normal.length; i++) {
+        var t = normal[i];
+        seen[idx(t.r, t.c)] = 1;
+        if (!t.attack) continue;
+        var dt = TI[B[t.r][t.c].type], g = 0;
+        for (var k = 0; k < 10; k++) if (p[k] > 0) g += p[k] * EO[k][dt];
+        add(g);
+      }
+      if (p[8] > 0.02 && railAdj[idx(r, c)].length) {
+        var em = genMoves(B, r, c, true);
+        for (i = 0; i < em.length; i++) {
+          var t2 = em[i];
+          if (!t2.attack || seen[idx(t2.r, t2.c)]) continue;
+          add(p[8] * EO[8][TI[B[t2.r][t2.c].type]]);
+        }
+      }
+    }
+    return best + 0.3 * second;
+  }
+  function dist(a, b) { return Math.abs(a.r - b.r) + Math.abs(a.c - b.c); }
+  function positional(view, P, m) {
+    var side = view.side, fwd = side === 'blue' ? 1 : -1;
+    var f = m.from, t = m.to, s = 0, a = P.type;
+    var progress = (t.r - f.r) * fwd;
+    if (a === '工兵') { s += 0.3 * progress + (isRail(t.r, t.c) ? 0.6 : 0); }
+    else if (a === '炸弹') s += 0.25 * progress;
+    else if (a === '司令' || a === '军长') s += 0.35 * progress;
+    else s += 0.6 * progress;
+    if (isCamp(t.r, t.c)) s += 3 + (sideOfRow(t.r) !== side ? 2.5 : 0);
+    if (isCamp(f.r, f.c)) s -= 2;
+    if (isHQ(t.r, t.c)) {
+      if (sideOfRow(t.r) === side) s -= 30;
+      else if (!view.board[t.r][t.c]) s -= 8;
+    }
+    if (view.flagGuess && view.flagGuess.p > 0.25 && a !== '炸弹') {
+      var w = (a === '司令' || a === '军长') ? 0.5 : 0.9;
+      s += w * (dist(f, view.flagGuess) - dist(t, view.flagGuess));
+    }
+    if (view.myFlag && view.enemyInMyHalf > 0) {
+      var df = dist(f, view.myFlag), dt = dist(t, view.myFlag);
+      if (df <= 2 && dt > df) s -= 4;
+      if (dt < df && dt <= 3) s += 1.2 * view.enemyInMyHalf;
+    }
+    var key = [f.r, f.c, t.r, t.c].join(','), rev = [t.r, t.c, f.r, f.c].join(',');
+    var rc = view.recent;
+    if (rc.length && rc[rc.length - 1] === rev) s -= 7;
+    if (rc.indexOf(key) >= 0) s -= 3;
+    return s;
+  }
+  function scoreMove(view, m, level, rng) {
+    var B = view.board, side = view.side;
+    var P = B[m.from.r][m.from.c], T = B[m.to.r][m.to.c];
+    var pos = positional(view, P, m);
+    var ev = 0, info = 0, threat;
+    if (!T) {
+      var B2 = cloneB(B); B2[m.to.r][m.to.c] = P; B2[m.from.r][m.from.c] = null;
+      threat = enemyThreat(B2, side);
+    } else {
+      var p = T.p, a = TI[P.type], pw = 0, pl = 0, pb = 0, maxp = 0;
+      for (var k = 0; k < 12; k++) {
+        if (p[k] <= 0) continue;
+        maxp = Math.max(maxp, p[k]);
+        ev += p[k] * EO[a][k];
+        var o = resolveCombat(P.type, TYPES[k]).outcome;
+        if (o === 'win') pw += p[k]; else if (o === 'lose') pl += p[k]; else pb += p[k];
+      }
+      threat = 0;
+      var Bw = cloneB(B);
+      if (pw > 0.02) { Bw[m.to.r][m.to.c] = P; Bw[m.from.r][m.from.c] = null; threat += pw * enemyThreat(Bw, side); }
+      if (pl > 0.02) { var Bl = cloneB(B); Bl[m.from.r][m.from.c] = null; threat += pl * enemyThreat(Bl, side); }
+      if (pb > 0.02) { var Bb = cloneB(B); Bb[m.from.r][m.from.c] = null; Bb[m.to.r][m.to.c] = null; threat += pb * enemyThreat(Bb, side); }
+      if (maxp < 0.9 && VALUE[P.type] <= 18 && P.type !== '工兵') info = 6 * (1 - maxp);
+      if (P.type === '工兵' && p[10] > 0.3) info += 4 * p[10];
+    }
+    if (level === 'normal') return 0.8 * ev + 0.4 * pos - 0.4 * threat + rng() * 14;
+    return ev + info + pos - 0.85 * threat + rng() * 1.2;
+  }
+  function randomMove(moves, rng) { return moves.length ? moves[Math.floor(rng() * moves.length) % moves.length] : null; }
+  function aiChooseMove(state, side, level, rng) {
+    rng = rng || Math.random;
+    side = side || (state && state.turn);
+    var moves = [];
+    try { moves = allLegalMoves(state, side); } catch (e) { return null; }
+    if (!moves.length) return null;
+    try {
+      if (level === 'random') return randomMove(moves, rng);
+      var view = buildView(state, side, !!state.mingqi);
+      var scored = moves.map(function (m) { return { m: m, s: scoreMove(view, m, level, rng) }; });
+      if (scored.some(function (x) { return !isFinite(x.s); })) return randomMove(moves, rng);
+      if (level === 'normal' && rng() < 0.15) {
+        var ok = scored.filter(function (x) { return x.s > -15; });
+        return (ok.length ? randomMove(ok, rng) : randomMove(scored, rng)).m;
+      }
+      scored.sort(function (a, b) { return b.s - a.s; });
+      return scored[0].m;
+    } catch (e) {
+      return randomMove(moves, rng);
+    }
+  }
+
+  function simulateGame(options) {
+    options = options || {};
+    var seed = options.seed == null ? 1 : options.seed;
+    var rng = makeRng(seed);
+    var maxPlies = options.maxPlies || 600;
+    var lv = { red: options.red || options.level || 'hard', blue: options.blue || options.level || 'hard' };
+    var redL = options.redLayout || generateLayout('red', rng);
+    var blueL = options.blueLayout || generateLayout('blue', rng);
+    var state = newGameState({ redLayout: redL, blueLayout: blueL, mingqi: !!options.mingqi });
+    var illegal = false, error = null, plies = 0;
+    try {
+      while (!state.winner && plies < maxPlies) {
+        var side = state.turn;
+        var m = aiChooseMove(state, side, lv[side], rng);
+        if (!m) { illegal = true; error = '无可用走法但未判负'; break; }
+        var r = applyMove(state, m.from, m.to);
+        if (!r.ok) { illegal = true; error = r.error; break; }
+        state = r.state; plies++;
+      }
+    } catch (e) { illegal = true; error = String(e && e.message || e); }
+    return {
+      winner: state.winner || (illegal ? null : 'draw'),
+      reason: state.reason || (illegal ? '' : '达到步数上限'),
+      moves: plies, illegal: illegal, error: error, state: state,
+      redLayout: redL, blueLayout: blueL, record: makeRecord(redL, blueL, state)
+    };
+  }
+
+  var api = {
+    ROWS: ROWS, COLS: COLS, TYPES: TYPES.slice(), COUNTS: COUNTS, RANK: RANK, VALUE: VALUE,
+    CAMPS: CAMPS, HQS: HQS, RAIL_ROWS: RAIL_ROWS, RAIL_COLS: RAIL_COLS, QUIET_LIMIT: QUIET_LIMIT,
+    PRESETS: PRESETS, SIDE_INFO: SIDE_INFO,
+    isCamp: isCamp, isHQ: isHQ, isRail: isRail, railEdges: railEdges, roadEdges: roadEdges,
+    roadNeighbors: function (r, c) { return roadAdj[idx(r, c)].map(function (i) { return { r: (i / COLS) | 0, c: i % COLS }; }); },
+    railNeighbors: function (r, c) { return railAdj[idx(r, c)].map(function (i) { return { r: (i / COLS) | 0, c: i % COLS }; }); },
+    resolveCombat: resolveCombat, validateLayout: validateLayout,
+    generateAILayout: generateAILayout, generateHumanLayout: generateHumanLayout,
+    generateLayout: generateLayout, generateRandomLayout: generateRandomLayout, layoutFromRows: layoutFromRows,
+    swapInLayout: swapInLayout,
+    newGameState: newGameState, applyMove: applyMove, legalMoves: legalMoves, allLegalMoves: allLegalMoves,
+    resign: resign, computeDists: computeDists, buildView: buildView,
+    aiChooseMove: aiChooseMove, simulateGame: simulateGame, makeRng: makeRng,
+    buildReplay: buildReplay, makeRecord: makeRecord
+  };
+  root.JunqiDebug = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ======================= 界面 ======================= */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined' || !document.getElementById('board')) return;
+  var J = window.JunqiDebug;
+  var X0 = 56, DX = 102, Y0 = 34, DY = 50, GAP = 56, W = 520, H = 674;
+  function cx(c) { return X0 + c * DX; }
+  function cy(r) { return Y0 + r * DY + (r >= 6 ? GAP : 0); }
+  function label(r, c) { return 'ABCDE'[c] + (12 - r); }
+  var $ = function (id) { return document.getElementById(id); };
+  var svg = $('board');
+
+  var G = {
+    phase: 'setup', level: 'hard', mingqi: false, preset: 'balanced',
+    humanLayout: J.generateHumanLayout('balanced'), aiLayout: null,
+    state: null, sel: null, targets: [], busy: false, flash: null, token: 0, detail: '',
+    record: null,   // 本局开局布局（startGame 时冻结）
+    replay: null    // 复盘会话：{ states, total, ply, playing, timer, view, result, live, aiPaused }
+  };
+  var REPLAY_STEP_MS = 700;
+  function newAI() { G.aiLayout = J.generateAILayout((Math.random() * 4294967296) >>> 0); }
+  newAI();
+
+  /* ---------- 提示 ---------- */
+  var toastTimer = null;
+  function toast(msg, err) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'show' + (err ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = ''; }, 2200);
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+
+  /* ---------- 文字 ---------- */
+  // 是否能看到蓝方全部棋子：复盘时由视角决定，对局时由明棋模式 / 终局决定
+  function seeAll() { return G.replay ? G.replay.view === 'ming' : (G.mingqi || G.phase === 'over'); }
+  function blueVisible(p) { return seeAll() || !!(p && p.revealed); }
+  function nameOf(side, type, revealedFlag) {
+    if (side === 'red') return '红方' + type;
+    if (seeAll() || revealedFlag) return '蓝方' + type;
+    return '蓝方 ?';
+  }
+  function combatText(e) {
+    var cb = e.combat;
+    var att = nameOf(e.side, e.type), def = nameOf(cb.defSide, cb.defType, cb.defType === '军旗' && cb.flag);
+    var res;
+    if (cb.flag) res = '夺得军旗！';
+    else if (cb.outcome === 'win') res = (cb.defType === '地雷' && (e.side === 'blue' || blueVisible())) ? '工兵排除地雷' : def + '被吃';
+    else if (cb.outcome === 'lose') res = (cb.defType === '地雷' && (cb.defSide === 'red' || blueVisible()) ? '触雷，' : '') + att + '阵亡';
+    else res = '同归于尽';
+    return { text: att + ' 攻 ' + def + '：' + res, good: (cb.outcome === 'win') === (e.side === 'red') && cb.outcome !== 'both' };
+  }
+  function moveText(e) {
+    var who = e.side === 'red' ? '红方' + e.type : (blueVisible() ? '蓝方' + e.type : '蓝方棋子');
+    return who + ' ' + label(e.from[0], e.from[1]) + '→' + label(e.to[0], e.to[1]);
+  }
+  function extraText(e) {
+    var out = [];
+    (e.flagShown || []).forEach(function (f) {
+      out.push((f.side === 'red' ? '红方' : '蓝方') + '司令阵亡，军旗亮明（' + label(f.r, f.c) + '）');
+    });
+    return out;
+  }
+
+  /* ---------- 棋盘绘制 ---------- */
+  function boardFromLayouts() {
+    var b = [];
+    for (var r = 0; r < 12; r++) b.push([null, null, null, null, null]);
+    G.humanLayout.forEach(function (p) { b[p.r][p.c] = { side: 'red', type: p.type }; });
+    G.aiLayout.forEach(function (p) { b[p.r][p.c] = { side: 'blue', type: p.type }; });
+    return b;
+  }
+  function replaySnap() { return G.replay ? G.replay.states[G.replay.ply] : null; }
+  function currentBoard() {
+    if (G.replay) return replaySnap().board;
+    return G.state ? G.state.board : boardFromLayouts();
+  }
+
+  var STATIC = null;
+  function staticSVG() {
+    if (STATIC) return STATIC;
+    var s = [];
+    s.push('<defs>' +
+      '<linearGradient id="gBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c76a0"/><stop offset="1" stop-color="#2d5279"/></linearGradient>' +
+      '<linearGradient id="gPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f1e1"/><stop offset="1" stop-color="#f1e8d3"/></linearGradient>' +
+      '<filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#5a4a2a" flood-opacity="0.22"/></filter>' +
+      '</defs>');
+    s.push('<rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" rx="18" fill="url(#gPaper)" stroke="#d8cbae" stroke-width="2"/>');
+    var my = (cy(5) + cy(6)) / 2;
+    s.push('<rect x="14" y="' + (my - 21) + '" width="' + (W - 28) + '" height="42" rx="10" fill="#e7dfc8" opacity="0.75"/>');
+    // 公路
+    J.roadEdges().forEach(function (e) {
+      var a = e[0], b = e[1], ra = (a / 5) | 0, ca = a % 5, rb = (b / 5) | 0, cb = b % 5;
+      var isRailE = J.railNeighbors(ra, ca).some(function (n) { return n.r === rb && n.c === cb; });
+      if (isRailE) return;
+      s.push('<line x1="' + cx(ca) + '" y1="' + cy(ra) + '" x2="' + cx(cb) + '" y2="' + cy(rb) + '" stroke="#b9ab8b" stroke-width="1.6"/>');
+    });
+    // 铁路
+    var rails = J.railEdges().map(function (e) {
+      var a = e[0], b = e[1];
+      return [cx(a % 5), cy((a / 5) | 0), cx(b % 5), cy((b / 5) | 0)];
+    });
+    rails.forEach(function (l) { s.push('<line x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '" stroke="#46564c" stroke-width="7" stroke-linecap="round"/>'); });
+    rails.forEach(function (l) { s.push('<line x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '" stroke="#f7f1e3" stroke-width="3.6"/>'); });
+    rails.forEach(function (l) { s.push('<line x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '" stroke="#46564c" stroke-width="3.6" stroke-dasharray="7 7"/>'); });
+    // 山界
+    [1, 3].forEach(function (c) {
+      var x = cx(c);
+      s.push('<path d="M' + (x - 34) + ' ' + (my + 10) + ' L' + (x - 20) + ' ' + (my - 8) + ' L' + (x - 10) + ' ' + (my + 2) + ' L' + (x + 2) + ' ' + (my - 13) + ' L' + (x + 18) + ' ' + (my + 10) + ' Z" fill="#c9b994" opacity="0.9"/>');
+      s.push('<text x="' + (x + 24) + '" y="' + (my + 6) + '" font-size="15" fill="#7a6a48" font-weight="600" letter-spacing="2">山界</text>');
+    });
+    s.push('<text x="' + (cx(2) + 14) + '" y="' + (my + 4) + '" font-size="10" fill="#7a6a48">前线</text>');
+    // 兵站 / 行营 / 大本营
+    for (var r = 0; r < 12; r++) for (var c = 0; c < 5; c++) {
+      var x = cx(c), y = cy(r);
+      if (J.isCamp(r, c)) {
+        s.push('<circle cx="' + x + '" cy="' + y + '" r="24" fill="#e5ece1" stroke="#7d9a85" stroke-width="2"/>');
+        s.push('<text x="' + x + '" y="' + (y + 4) + '" font-size="11" fill="#7d9a85" text-anchor="middle">行营</text>');
+      } else if (J.isHQ(r, c)) {
+        var up = r === 0;
+        var d = up
+          ? 'M' + (x - 40) + ' ' + (y - 19) + ' h80 v14 q0 16 -40 25 q-40 -9 -40 -25 z'
+          : 'M' + (x - 40) + ' ' + (y + 19) + ' h80 v-14 q0 -16 -40 -25 q-40 9 -40 25 z';
+        s.push('<path d="' + d + '" fill="#efe1c7" stroke="#a8875a" stroke-width="2"/>');
+        s.push('<text x="' + x + '" y="' + (y + 4) + '" font-size="11" fill="#9a7a4c" text-anchor="middle">大本营</text>');
+      } else {
+        s.push('<rect x="' + (x - 33) + '" y="' + (y - 14) + '" width="66" height="28" rx="6" fill="#fbf6ea" stroke="#cbbd9c" stroke-width="1.4"/>');
+      }
+    }
+    // 坐标
+    for (c = 0; c < 5; c++) s.push('<text x="' + cx(c) + '" y="' + (H - 9) + '" font-size="9" fill="#b0a386" text-anchor="middle">' + 'ABCDE'[c] + '</text>');
+    STATIC = s.join('');
+    return STATIC;
+  }
+
+  function pieceSVG(p, r, c, selected) {
+    var x = cx(c), y = cy(r), s = [];
+    var w = 74, h = 34;
+    s.push('<g transform="translate(' + x + ',' + y + ')" filter="url(#sh)">');
+    if (p.side === 'red') {
+      s.push('<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="7" fill="#fff6f1" stroke="#c2412f" stroke-width="2"/>');
+      s.push('<rect x="' + (-w / 2 + 3) + '" y="' + (-h / 2 + 3) + '" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="5" fill="none" stroke="#e7b4a8" stroke-width="1"/>');
+      s.push('<text y="6" font-size="17" font-weight="700" fill="#b3261e" text-anchor="middle" letter-spacing="1">' + p.type + '</text>');
+    } else if (blueVisible(p)) {
+      s.push('<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="7" fill="#eff4fb" stroke="#2f5f8f" stroke-width="2"/>');
+      s.push('<rect x="' + (-w / 2 + 3) + '" y="' + (-h / 2 + 3) + '" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="5" fill="none" stroke="#a9c0da" stroke-width="1"/>');
+      s.push('<text y="6" font-size="17" font-weight="700" fill="#24538a" text-anchor="middle" letter-spacing="1">' + p.type + '</text>');
+      if (p.revealed && !seeAll()) s.push('<circle cx="' + (w / 2 - 6) + '" cy="' + (-h / 2 + 6) + '" r="5" fill="#d9a520"/>');
+    } else {
+      s.push('<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="7" fill="url(#gBack)" stroke="#23466b" stroke-width="2"/>');
+      s.push('<rect x="' + (-w / 2 + 3.5) + '" y="' + (-h / 2 + 3.5) + '" width="' + (w - 7) + '" height="' + (h - 7) + '" rx="5" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="3 2"/>');
+      s.push('<text y="5" font-size="14" font-weight="600" fill="#eaf2fb" text-anchor="middle" letter-spacing="3">蓝军</text>');
+    }
+    s.push('</g>');
+    if (selected) s.push('<rect x="' + (x - w / 2 - 4) + '" y="' + (y - h / 2 - 4) + '" width="' + (w + 8) + '" height="' + (h + 8) + '" rx="10" fill="none" stroke="#d9a520" stroke-width="3.5"/>');
+    return s.join('');
+  }
+
+  function moveArrow(lm) {
+    var x1 = cx(lm.from[1]), y1 = cy(lm.from[0]), x2 = cx(lm.to[1]), y2 = cy(lm.to[0]);
+    var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy);
+    if (L < 1) return '';
+    var ux = dx / L, uy = dy / L, a = 16, b = 20;
+    var sx = x1 + ux * a, sy = y1 + uy * a, ex = x2 - ux * b, ey = y2 - uy * b;
+    var col = lm.side === 'red' ? '#b3412f' : '#2f5f8f';
+    var hx = ex - ux * 11, hy = ey - uy * 11, px = -uy * 7, py = ux * 7;
+    var f = function (v) { return v.toFixed(1); };
+    return '<g opacity="0.78" pointer-events="none">' +
+      '<line x1="' + f(sx) + '" y1="' + f(sy) + '" x2="' + f(hx) + '" y2="' + f(hy) + '" stroke="#fffcf7" stroke-width="7" stroke-linecap="round"/>' +
+      '<line x1="' + f(sx) + '" y1="' + f(sy) + '" x2="' + f(hx) + '" y2="' + f(hy) + '" stroke="' + col + '" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<polygon points="' + f(ex) + ',' + f(ey) + ' ' + f(hx + px) + ',' + f(hy + py) + ' ' + f(hx - px) + ',' + f(hy - py) + '" fill="' + col + '" stroke="#fffcf7" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '</g>';
+  }
+
+  function render() {
+    var R = G.replay, B = currentBoard(), s = [staticSVG()];
+    var lm = R ? replaySnap().lastMove : (G.state && G.state.lastMove);
+    if (lm) {
+      s.push('<rect x="' + (cx(lm.to[1]) - 42) + '" y="' + (cy(lm.to[0]) - 21) + '" width="84" height="42" rx="10" fill="#f2d888" opacity="0.6"/>');
+      s.push('<rect x="' + (cx(lm.from[1]) - 38) + '" y="' + (cy(lm.from[0]) - 18) + '" width="76" height="36" rx="8" fill="none" stroke="' + (lm.side === 'red' ? '#c2412f' : '#2f5f8f') + '" stroke-width="2" stroke-dasharray="5 4" opacity="0.8"/>');
+    }
+    for (var r = 0; r < 12; r++) for (var c = 0; c < 5; c++) {
+      var p = B[r][c];
+      if (p) s.push(pieceSVG(p, r, c, !R && G.sel && G.sel.r === r && G.sel.c === c));
+    }
+    if (R && lm) s.push(moveArrow(lm));
+    if (!R) G.targets.forEach(function (t) {
+      if (t.attack) s.push('<rect x="' + (cx(t.c) - 41) + '" y="' + (cy(t.r) - 21) + '" width="82" height="42" rx="10" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="6 4"/>');
+      else s.push('<circle cx="' + cx(t.c) + '" cy="' + cy(t.r) + '" r="8" fill="#3d5a4c" opacity="0.78"/>');
+    });
+    if (G.flash && Date.now() - G.flash.t < 900) {
+      s.push('<circle class="flash" cx="' + cx(G.flash.c) + '" cy="' + cy(G.flash.r) + '" r="30" fill="none" stroke="' + G.flash.color + '" stroke-width="4"/>');
+    }
+    for (r = 0; r < 12; r++) for (c = 0; c < 5; c++) {
+      s.push('<rect class="hit" data-r="' + r + '" data-c="' + c + '" x="' + (cx(c) - 50) + '" y="' + (cy(r) - 24) + '" width="100" height="48" fill="transparent"/>');
+    }
+    svg.innerHTML = s.join('');
+    renderPanel();
+    renderReplayBar();
+  }
+
+  function renderPanel() {
+    var st = G.state, R = G.replay;
+    $('setupGroup').hidden = G.phase !== 'setup' || !!R;
+    $('playGroup').hidden = G.phase === 'setup' || !!R;
+    $('btnResign').disabled = G.phase !== 'play';
+    var rv = $('btnReview');
+    rv.textContent = G.phase === 'over' ? '进入复盘' : '复盘';
+    rv.className = G.phase === 'over' ? 'primary' : '';
+    rv.disabled = !st || (G.phase === 'play' && st.ply === 0);
+    rv.title = G.phase === 'over' ? '逐步回看整局（含电脑布局）' : '回看到目前为止的每一步（不会影响当前对局）';
+    if (R) return renderReplayPanel();
+    ['btnBalanced', 'btnAttack', 'btnRandom'].forEach(function (id) {
+      var key = { btnBalanced: 'balanced', btnAttack: 'aggressive', btnRandom: 'random' }[id];
+      $(id).classList.toggle('active', G.preset === key);
+    });
+    var main = $('statusMain'), detail = $('statusDetail');
+    main.className = 'main';
+    if (G.phase === 'setup') {
+      main.textContent = '布局阶段';
+      detail.innerHTML = G.detail || '点击两枚己方棋子交换位置，布好后点「开始对战」。';
+    } else if (G.phase === 'over') {
+      var w = st.winner;
+      main.textContent = w === 'red' ? '🎉 你赢了！' : w === 'blue' ? '电脑获胜' : '和棋';
+      main.className = 'main ' + (w === 'red' ? 'win' : w === 'blue' ? 'blue' : '');
+      detail.innerHTML = esc(st.reason) + (G.detail ? '<br>' + G.detail : '') + '<br>终局亮牌：已显示全部棋子。点「进入复盘」可逐步回看。';
+    } else {
+      if (st.turn === 'red') { main.textContent = '轮到你（红方）走棋'; main.className = 'main red'; }
+      else { main.textContent = '电脑（蓝方）思考中…'; main.className = 'main blue'; }
+      detail.innerHTML = G.detail || '先手：红方。点击己方棋子查看可走位置。';
+    }
+    // 统计
+    var B = currentBoard(), nr = 0, nb = 0;
+    B.forEach(function (row) { row.forEach(function (p) { if (p) { if (p.side === 'red') nr++; else nb++; } }); });
+    $('stats').innerHTML = '<span>红方剩余 <b>' + nr + '</b></span><span>蓝方剩余 <b>' + nb + '</b></span><span>步数 <b>' + (st ? st.ply : 0) + '</b></span>' +
+      '<span>难度 <b>' + (G.level === 'hard' ? '困难' : '普通') + '</b></span>';
+    // 记录
+    var log = $('log');
+    if (!st || !st.log.length) {
+      log.innerHTML = '<li class="empty">' + (G.phase === 'setup' ? '对局开始后，这里会记录每一步与交战结果。' : '暂无记录。') + '</li>';
+    } else {
+      var items = [];
+      var tip = ' class="jump" title="点击在复盘中查看这一步"';
+      if (G.phase === 'over') items.push('<li' + tip + ' data-ply="' + st.log.length + '"><span class="ev">终局：' + esc(st.reason) + '</span></li>');
+      for (var i = st.log.length - 1; i >= 0; i--) {
+        items.push('<li' + tip + ' data-ply="' + st.log[i].n + '">' + logLineHtml(st.log[i]) + '</li>');
+      }
+      log.innerHTML = items.join('');
+    }
+  }
+  function logLineHtml(e) {
+    var cls = e.side === 'red' ? 'rs' : 'bs';
+    var txt = e.combat ? combatText(e).text + '（' + label(e.from[0], e.from[1]) + '→' + label(e.to[0], e.to[1]) + '）' : moveText(e);
+    var extra = extraText(e).map(function (t) { return ' <span class="ev">' + esc(t) + '</span>'; }).join('');
+    return '<span class="n">' + e.n + '.</span><span class="' + cls + '">' + esc(txt) + '</span>' + extra;
+  }
+
+  /* ---------- 交互 ---------- */
+  function entryInfo(e) {
+    var html, flash = null;
+    if (e.combat) {
+      var ct = combatText(e);
+      html = '<b class="' + (e.combat.outcome === 'both' ? '' : ct.good ? 'good' : 'bad') + '">' + esc(ct.text) + '</b>';
+      flash = { r: e.to[0], c: e.to[1], t: Date.now(), color: e.combat.outcome === 'both' ? '#8a7a55' : ct.good ? '#3d5a4c' : '#c0392b' };
+    } else {
+      html = (e.side === 'red' ? '你：' : '电脑：') + esc(moveText(e));
+    }
+    extraText(e).forEach(function (t) { html += '<br><b class="bad">' + esc(t) + '</b>'; });
+    return { html: html, flash: flash };
+  }
+  function setDetailFromEntry(e) {
+    if (!e) { G.detail = ''; return; }
+    var info = entryInfo(e);
+    if (info.flash) G.flash = info.flash;
+    G.detail = info.html;
+  }
+
+  function afterMove(entry) {
+    if (G.state.winner) G.phase = 'over';
+    setDetailFromEntry(entry);
+    if (G.state.winner) {
+      G.busy = false;
+      G.sel = null; G.targets = [];
+      render();
+      toast((G.state.winner === 'red' ? '你赢了！' : G.state.winner === 'blue' ? '电脑获胜' : '和棋') + ' · 可点「进入复盘」回看');
+      return;
+    }
+    render();
+    if (G.state.turn === 'blue') scheduleAI();
+  }
+
+  function scheduleAI() {
+    G.busy = true;
+    var token = G.token;
+    setTimeout(function () {
+      if (token !== G.token || G.phase !== 'play') return;
+      var st = G.state, m = null;
+      try {
+        st.mingqi = G.mingqi;
+        m = J.aiChooseMove(st, 'blue', G.level);
+      } catch (e) { m = null; }
+      var res = m ? J.applyMove(st, m.from, m.to) : { ok: false };
+      if (!res.ok) {
+        var all = J.allLegalMoves(st, 'blue');
+        if (all.length) res = J.applyMove(st, all[0].from, all[0].to);
+      }
+      G.busy = false;
+      if (res.ok) { G.state = res.state; afterMove(res.result); }
+      else { G.state = J.resign(st, 'blue'); G.state.reason = '蓝方无棋可走'; G.phase = 'over'; render(); }
+    }, 350 + Math.random() * 100);
+  }
+
+  function onCell(r, c) {
+    if (G.replay) { toast('复盘中 · 点「退出复盘」回到' + (G.phase === 'play' ? '对局' : '终局')); return; }
+    if (G.phase === 'setup') return onSetupCell(r, c);
+    if (G.phase !== 'play') return;
+    var st = G.state;
+    if (G.busy || st.turn !== 'red') { toast('电脑思考中，请稍候…'); return; }
+    var p = st.board[r][c];
+    if (G.sel) {
+      var t = G.targets.filter(function (m) { return m.r === r && m.c === c; })[0];
+      if (t) {
+        var res = J.applyMove(st, G.sel, { r: r, c: c });
+        G.sel = null; G.targets = [];
+        if (res.ok) { G.state = res.state; afterMove(res.result); }
+        else { toast(res.error || '非法走法', true); render(); }
+        return;
+      }
+    }
+    if (p && p.side === 'red') {
+      if (G.sel && G.sel.r === r && G.sel.c === c) { G.sel = null; G.targets = []; render(); return; }
+      var lm = J.legalMoves(st, r, c);
+      if (!lm.length) {
+        var why = p.type === '地雷' ? '地雷不能移动' : p.type === '军旗' ? '军旗不能移动' : J.isHQ(r, c) ? '大本营内的棋子不能移动' : '这枚棋子现在无路可走';
+        toast(why, true);
+        G.sel = null; G.targets = []; render();
+        return;
+      }
+      G.sel = { r: r, c: c }; G.targets = lm; render();
+      return;
+    }
+    if (G.sel) {
+      if (p && p.side === 'blue' && J.isCamp(r, c)) toast('行营中的棋子不能被攻击', true);
+      else toast('不能走到这里', true);
+      return;
+    }
+    if (p && p.side === 'blue') toast(J.isCamp(r, c) ? '行营中的棋子不能被攻击' : '请先选择己方棋子');
+  }
+
+  function onSetupCell(r, c) {
+    var mine = G.humanLayout.some(function (p) { return p.r === r && p.c === c; });
+    if (!mine) {
+      toast(r <= 5 ? '布局阶段只能调整己方（红方）棋子' : (J.isCamp(r, c) ? '行营在布局时必须为空' : '请点击己方棋子'), true);
+      return;
+    }
+    if (!G.sel) { G.sel = { r: r, c: c }; G.detail = '已选中，再点另一枚己方棋子进行交换。'; render(); return; }
+    if (G.sel.r === r && G.sel.c === c) { G.sel = null; G.detail = ''; render(); return; }
+    var nl = J.swapInLayout(G.humanLayout, G.sel, { r: r, c: c });
+    var v = nl ? J.validateLayout(nl, 'red') : { ok: false, errors: ['交换失败'] };
+    if (!v.ok) {
+      toast('不能交换：' + v.errors[0], true);
+      G.detail = '<b class="bad">不能交换：' + esc(v.errors.join('；')) + '</b>';
+      G.sel = null; render();
+      return;
+    }
+    var a = typeAt(G.sel.r, G.sel.c), b = typeAt(r, c);
+    G.humanLayout = nl; G.sel = null; G.preset = 'custom';
+    G.detail = '已交换：' + esc(b) + ' ↔ ' + esc(a);
+    render();
+  }
+  function typeAt(r, c) {
+    var f = G.humanLayout.filter(function (p) { return p.r === r && p.c === c; })[0];
+    return f ? f.type : '';
+  }
+
+  svg.addEventListener('click', function (ev) {
+    var t = ev.target;
+    while (t && t !== svg && !(t.getAttribute && t.getAttribute('data-r') != null)) t = t.parentNode;
+    if (!t || t === svg) return;
+    onCell(+t.getAttribute('data-r'), +t.getAttribute('data-c'));
+  });
+
+  function setPreset(key) {
+    if (G.phase !== 'setup') return;
+    G.humanLayout = J.generateHumanLayout(key, (Math.random() * 4294967296) >>> 0);
+    G.preset = key; G.sel = null;
+    G.detail = { balanced: '已换为均衡阵型。', aggressive: '已换为强攻阵型：主力靠前，铁路快速出击。', random: '已生成随机合规布局。' }[key];
+    render();
+  }
+  $('btnBalanced').onclick = function () { setPreset('balanced'); };
+  $('btnAttack').onclick = function () { setPreset('aggressive'); };
+  $('btnRandom').onclick = function () { setPreset('random'); };
+
+  function startGame() {
+    var v = J.validateLayout(G.humanLayout, 'red');
+    if (!v.ok) { toast('布局不合规：' + v.errors[0], true); return; }
+    closeReplay();
+    G.token++;
+    G.record = { redLayout: copyLayout(G.humanLayout), blueLayout: copyLayout(G.aiLayout), first: 'red' };
+    G.state = J.newGameState({ redLayout: G.humanLayout, blueLayout: G.aiLayout, mingqi: G.mingqi });
+    G.phase = 'play'; G.sel = null; G.targets = []; G.busy = false;
+    G.detail = '对局开始！你是红方，先走。';
+    render();
+    toast('对局开始，红方先走');
+  }
+  function toSetup(msg) {
+    closeReplay();
+    G.token++;
+    G.record = null;
+    newAI();
+    G.state = null; G.phase = 'setup'; G.sel = null; G.targets = []; G.busy = false;
+    G.detail = msg || '';
+    render();
+  }
+  $('btnStart').onclick = startGame;
+
+  // 需要二次确认的按钮（避免浏览器弹窗）
+  function armed(btn, label, fn, needConfirm) {
+    var orig = btn.textContent, timer = null;
+    btn.onclick = function () {
+      if (!needConfirm() || btn.classList.contains('armed')) {
+        clearTimeout(timer); btn.classList.remove('armed'); btn.textContent = orig;
+        fn();
+        return;
+      }
+      btn.classList.add('armed'); btn.textContent = label;
+      timer = setTimeout(function () { btn.classList.remove('armed'); btn.textContent = orig; }, 3000);
+    };
+  }
+  var inProgress = function () { return G.phase === 'play' && G.state && G.state.ply > 0; };
+  function doResign() {
+    if (G.phase !== 'play' || G.replay) return;
+    G.token++;
+    G.state = J.resign(G.state, 'red');
+    G.phase = 'over'; G.busy = false; G.sel = null; G.targets = [];
+    G.detail = '';
+    render();
+    toast('已认输 · 可点「进入复盘」回看');
+  }
+  armed($('btnResign'), '确认认输？', doResign, function () { return G.phase === 'play'; });
+  armed($('btnRelayout'), '确认放弃本局？', function () { toSetup('已回到布局阶段，电脑已重新布阵。'); }, inProgress);
+  function restartGame() {
+    closeReplay();
+    G.token++; newAI(); startGame();
+    G.detail = '新的一局开始（沿用你的布局，电脑已重新布阵）。'; render();
+  }
+  armed($('btnRestart'), '确认重新开始？', restartGame, inProgress);
+  armed($('rpNew'), '确认放弃本局？', restartGame, inProgress);
+
+  $('level').onchange = function () { G.level = this.value; renderPanel(); };
+  $('mingqi').onchange = function () {
+    G.mingqi = this.checked;
+    if (G.state) G.state.mingqi = G.mingqi;
+    if (G.replay && G.replay.view === 'ming' && !canMing()) G.replay.view = 'an';
+    render();
+  };
+
+  /* ---------- 复盘 ---------- */
+  function copyLayout(l) { return l.map(function (p) { return { r: p.r, c: p.c, type: p.type }; }); }
+  function getRecord() {
+    if (!G.state || !G.record) return null;
+    return J.makeRecord(G.record.redLayout, G.record.blueLayout, G.state, G.record.first);
+  }
+  // 对局进行中不允许偷看电脑暗子（除非本来就开着明棋模式）
+  function canMing() { return G.phase === 'over' || G.mingqi; }
+  function stopPlay() {
+    var R = G.replay;
+    if (!R) return;
+    if (R.timer) clearTimeout(R.timer);
+    R.timer = null; R.playing = false;
+  }
+  // 静默清理（开新局 / 回布局时调用）：不恢复 AI 计时
+  function closeReplay() {
+    if (!G.replay) return;
+    stopPlay();
+    G.replay = null; G.flash = null;
+  }
+  function enterReplay(ply) {
+    if (G.replay) { if (ply != null) gotoPly(ply); return true; }
+    var rec = getRecord();
+    if (!rec) { toast('还没有可复盘的对局', true); return false; }
+    var br = J.buildReplay(rec);
+    if (!br.ok) { toast('复盘生成失败：' + br.error, true); return false; }
+    // 暂停正在思考的电脑：作废其计时器，退出复盘时再重新排程
+    var aiPaused = false;
+    if (G.phase === 'play' && (G.busy || G.state.turn === 'blue')) { G.token++; G.busy = false; aiPaused = true; }
+    var total = br.states.length - 1;
+    G.replay = {
+      states: br.states, total: total, ply: total, playing: false, timer: null,
+      view: canMing() ? 'ming' : 'an', result: rec.result, live: G.phase === 'play', aiPaused: aiPaused
+    };
+    gotoPly(ply == null ? total : ply);
+    if (G.replay.live && !G.mingqi) toast('复盘中（暗棋视角）· 对局已暂停，退出后继续');
+    return true;
+  }
+  function exitReplay() {
+    var R = G.replay;
+    if (!R) return false;
+    stopPlay();
+    G.replay = null; G.flash = null;
+    render();
+    if (R.aiPaused && G.phase === 'play' && G.state && !G.state.winner && G.state.turn === 'blue') scheduleAI();
+    return true;
+  }
+  function gotoPly(n, fromPlayback) {
+    var R = G.replay;
+    if (!R) return false;
+    if (!fromPlayback) stopPlay();
+    n = Math.max(0, Math.min(R.total, Math.round(+n) || 0));
+    R.ply = n;
+    var e = R.states[n].entry;
+    G.flash = e && e.combat ? entryInfo(e).flash : null;
+    render();
+    return true;
+  }
+  function stepReplay(d) { return G.replay ? gotoPly(G.replay.ply + (d || 0)) : false; }
+  function togglePlay(force) {
+    var R = G.replay;
+    if (!R) return false;
+    var want = force == null ? !R.playing : !!force;
+    if (!want) { stopPlay(); renderReplayBar(); return false; }
+    if (R.playing) return true;
+    if (R.total === 0) return false;
+    if (R.ply >= R.total) gotoPly(0);
+    R.playing = true;
+    var tick = function () {
+      R.timer = setTimeout(function () {
+        if (G.replay !== R || !R.playing) return;
+        R.timer = null;
+        if (R.ply + 1 >= R.total) R.playing = false;
+        gotoPly(R.ply + 1, true);
+        if (R.playing) tick();
+      }, REPLAY_STEP_MS);
+    };
+    tick();
+    renderReplayBar();
+    return true;
+  }
+  function setView(v) {
+    var R = G.replay;
+    if (!R) return false;
+    if (v === 'ming' && !canMing()) { toast('对局进行中只能用暗棋视角；结束后可看明棋', true); return false; }
+    R.view = v === 'ming' ? 'ming' : 'an';
+    render();
+    return true;
+  }
+  function replayDetail() {
+    var R = G.replay, e = replaySnap().entry, html;
+    if (!e) html = R.view === 'ming' ? '开局布局：双方真实棋子一览。' : '开局布局（暗棋视角，看不到电脑棋子）。';
+    else html = entryInfo(e).html;
+    var tail = '';
+    if (R.ply === R.total) {
+      if (R.result) tail = '<b>终局：' + esc(R.result.reason) + '</b>';
+      else if (R.live) tail = '已到当前局面 · 退出复盘继续对局';
+    }
+    return { html: html, tail: tail };
+  }
+  function renderReplayPanel() {
+    var R = G.replay, snap = replaySnap(), e = snap.entry;
+    var main = $('statusMain'), detail = $('statusDetail');
+    main.textContent = '复盘 · 第 ' + R.ply + ' / ' + R.total + ' 步' + (e ? (e.side === 'red' ? ' · 红方' : ' · 蓝方') : ' · 开局');
+    main.className = 'main' + (e ? (e.side === 'red' ? ' red' : ' blue') : '');
+    var d = replayDetail();
+    detail.innerHTML = d.html + (d.tail ? '<br>' + d.tail : '');
+    var nr = 0, nb = 0;
+    snap.board.forEach(function (row) { row.forEach(function (p) { if (p) { if (p.side === 'red') nr++; else nb++; } }); });
+    $('stats').innerHTML = '<span>红方剩余 <b>' + nr + '</b></span><span>蓝方剩余 <b>' + nb + '</b></span><span>步数 <b>' + R.ply + ' / ' + R.total + '</b></span>' +
+      '<span>视角 <b>' + (R.view === 'ming' ? '明棋' : '暗棋') + '</b></span>';
+    var items = [], tip = ' title="跳到这一步"';
+    var act = function (n) { return n === R.ply ? 'jump active' : 'jump'; };
+    // 终局行只是跳转入口；高亮始终落在对应的那一步上
+    if (R.result) items.push('<li class="jump"' + tip + ' data-ply="' + R.total + '"><span class="ev">终局：' + esc(R.result.reason) + '</span></li>');
+    for (var i = R.total; i >= 1; i--) {
+      items.push('<li class="' + act(i) + '"' + tip + ' data-ply="' + i + '">' + logLineHtml(R.states[i].entry) + '</li>');
+    }
+    items.push('<li class="' + act(0) + '"' + tip + ' data-ply="0"><span class="n">0.</span><span class="ev">开局布局</span></li>');
+    var log = $('log');
+    log.innerHTML = items.join('');
+    var a = log.querySelector('li.active');
+    if (a) {
+      var top = a.offsetTop, bot = top + a.offsetHeight;
+      if (top < log.scrollTop) log.scrollTop = Math.max(0, top - 6);
+      else if (bot > log.scrollTop + log.clientHeight) log.scrollTop = bot - log.clientHeight + 6;
+    }
+  }
+  var PLAY_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.6v10.8a.6.6 0 0 0 .92.5l8.3-5.4a.6.6 0 0 0 0-1L4.92 2.1a.6.6 0 0 0-.92.5z"/></svg>';
+  var PAUSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>';
+  function renderReplayBar() {
+    var R = G.replay;
+    $('replayBar').hidden = !R;
+    $('reviewCta').hidden = !!R || G.phase !== 'over' || !G.state;
+    svg.parentNode.parentNode.classList.toggle('replaying', !!R);
+    if (!R) return;
+    $('rpCount').textContent = '第 ' + R.ply + ' / ' + R.total + ' 步';
+    var sl = $('rpSlider');
+    sl.max = String(R.total); sl.value = String(R.ply); sl.disabled = R.total === 0;
+    sl.setAttribute('aria-valuetext', '第 ' + R.ply + ' / ' + R.total + ' 步');
+    $('rpFirst').disabled = $('rpPrev').disabled = R.ply <= 0;
+    $('rpNext').disabled = $('rpLast').disabled = R.ply >= R.total;
+    $('rpPlay').disabled = R.total === 0;
+    $('rpPlay').innerHTML = R.playing ? PAUSE_ICON + '<span>暂停</span>' : PLAY_ICON + '<span>播放</span>';
+    $('rpPlay').setAttribute('aria-label', R.playing ? '暂停' : '播放');
+    $('rpViewMing').classList.toggle('on', R.view === 'ming');
+    $('rpViewAn').classList.toggle('on', R.view === 'an');
+    $('rpViewMing').disabled = !canMing();
+    $('rpViewMing').title = canMing() ? '显示双方真实棋子' : '对局结束后可用明棋视角';
+    $('rpExit').textContent = R.live ? '退出复盘 · 继续对局' : '退出复盘';
+    var d = replayDetail();
+    $('rpCaption').innerHTML = d.html + (d.tail ? ' · ' + d.tail : '');
+  }
+
+  $('btnReview').onclick = function () { enterReplay(); };
+  $('btnReviewCta').onclick = function () { enterReplay(); };
+  $('rpFirst').onclick = function () { gotoPly(0); };
+  $('rpPrev').onclick = function () { stepReplay(-1); };
+  $('rpPlay').onclick = function () { togglePlay(); };
+  $('rpNext').onclick = function () { stepReplay(1); };
+  $('rpLast').onclick = function () { if (G.replay) gotoPly(G.replay.total); };
+  $('rpSlider').addEventListener('input', function () { gotoPly(+this.value); });
+  $('rpViewMing').onclick = function () { setView('ming'); };
+  $('rpViewAn').onclick = function () { setView('an'); };
+  $('rpExit').onclick = function () { exitReplay(); };
+  $('log').addEventListener('click', function (ev) {
+    var t = ev.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-ply') != null)) t = t.parentNode;
+    if (!t || t === this || !G.state || G.phase === 'setup') return;
+    enterReplay(+t.getAttribute('data-ply'));
+  });
+  function isSpace(ev) { return ev.key === ' ' || ev.key === 'Spacebar' || ev.code === 'Space'; }
+  function keyTargetSkips(ev) {
+    var t = ev.target, tag = t && t.tagName;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return true;
+    if (tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return true;
+    return tag === 'INPUT' && t.type !== 'range';
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (!G.replay || keyTargetSkips(ev)) return;
+    var onRange = ev.target && ev.target.tagName === 'INPUT';
+    if (isSpace(ev)) { ev.preventDefault(); if (!ev.repeat) togglePlay(); return; }
+    if (onRange && /^(Arrow|Home|End|Page)/.test(ev.key)) return; // 滑块自带的键盘操作会触发 input
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); stepReplay(-1); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); stepReplay(1); }
+    else if (ev.key === 'Home') { ev.preventDefault(); gotoPly(0); }
+    else if (ev.key === 'End') { ev.preventDefault(); gotoPly(G.replay.total); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); exitReplay(); }
+  });
+  // 避免空格在按钮上抬起时再次触发 click（例如焦点停在「退出复盘」）
+  document.addEventListener('keyup', function (ev) {
+    if (G.replay && isSpace(ev) && !keyTargetSkips(ev)) ev.preventDefault();
+  });
+
+  render();
+
+  // 测试用界面钩子
+  J.ui = {
+    getState: function () { return G.state; },
+    getPhase: function () { return G.phase; },
+    getHumanLayout: function () { return G.humanLayout; },
+    getAILayout: function () { return G.aiLayout; },
+    isBusy: function () { return G.busy; },
+    clickCell: onCell,
+    startGame: startGame,
+    setPreset: setPreset,
+    setMingqi: function (v) { $('mingqi').checked = !!v; $('mingqi').onchange.call($('mingqi')); },
+    setLevel: function (v) { $('level').value = v; G.level = v; renderPanel(); },
+    resign: doResign,
+    restart: restartGame,
+    // 复盘
+    getReplayRecord: getRecord,
+    enterReplay: enterReplay,
+    exitReplay: exitReplay,
+    isReplay: function () { return !!G.replay; },
+    getReplayPly: function () { return G.replay ? G.replay.ply : -1; },
+    getReplayTotal: function () { return G.replay ? G.replay.total : (G.state ? G.state.log.length : 0); },
+    replayStep: stepReplay,
+    replayGoto: gotoPly,
+    replayFirst: function () { return gotoPly(0); },
+    replayLast: function () { return G.replay ? gotoPly(G.replay.total) : false; },
+    replayTogglePlay: togglePlay,
+    isReplayPlaying: function () { return !!(G.replay && G.replay.playing); },
+    setReplayView: setView,
+    getReplayView: function () { return G.replay ? G.replay.view : null; },
+    getReplaySnapshot: function () { return G.replay ? JSON.parse(JSON.stringify(replaySnap())) : null; },
+    clickLog: function (ply) { var li = $('log').querySelector('li[data-ply="' + ply + '"]'); if (li) li.click(); return !!li; }
+  };
+  J.getState = J.ui.getState;
+  J.getPhase = J.ui.getPhase;
+  ['getReplayRecord', 'enterReplay', 'exitReplay', 'isReplay', 'getReplayPly', 'getReplayTotal', 'replayStep',
+    'replayGoto', 'replayTogglePlay', 'isReplayPlaying', 'setReplayView', 'getReplayView'].forEach(function (k) { J[k] = J.ui[k]; });
+})();
+</script>
+</body>
+</html>
