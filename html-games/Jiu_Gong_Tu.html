@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>九宫格拼图</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0; padding: 16px;
+      background: #0f172a; color: #e2e8f0;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    h1 { font-size: 20px; margin: 8px 0; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+    }
+    input[type="file"] {
+      background: #1e293b; color: #e2e8f0; padding: 8px;
+      border-radius: 8px; border: 1px solid #334155;
+    }
+    button {
+      background: #22c55e; color: #052e16;
+      border: none; padding: 8px 12px; border-radius: 8px;
+      font-weight: 600; cursor: pointer;
+    }
+    button.secondary {
+      background: #334155; color: #e2e8f0;
+    }
+    #status { font-size: 14px; opacity: 0.9; min-height: 20px; }
+
+    .board-wrap {
+      width: min(92vw, 420px);
+      aspect-ratio: 1 / 1;
+      position: relative;
+      border-radius: 12px;
+      background: #0b1020;
+      border: 1px solid #1f2937;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .tile {
+      position: absolute;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-sizing: border-box;
+      background-size: 300% 300%;
+      background-repeat: no-repeat;
+      border-radius: 4px;
+      transition: transform 160ms ease;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .tile.dragging {
+      z-index: 10;
+      transform: scale(1.04);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      transition: none;
+    }
+    .hint {
+      font-size: 12px; opacity: 0.8; text-align: center;
+      max-width: 500px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📸 九宫格拼图小游戏</h1>
+
+  <div class="controls">
+    <input id="fileInput" type="file" accept="image/*" />
+    <button id="shuffleBtn" class="secondary" disabled>重新打乱</button>
+    <button id="resetBtn" class="secondary" disabled>恢复原图</button>
+  </div>
+
+  <div id="status">请选择或拍摄一张图片开始～</div>
+
+  <div class="board-wrap" id="board"></div>
+
+  <div class="hint">
+    玩法：拖动任意格子到另一个格子上即可交换位置。拼回原图就赢啦！
+  </div>
+
+<script>
+(() => {
+  const board = document.getElementById("board");
+  const fileInput = document.getElementById("fileInput");
+  const shuffleBtn = document.getElementById("shuffleBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const statusEl = document.getElementById("status");
+
+  const N = 3;               // 3x3
+  let imgURL = null;
+  let tiles = [];           // {id, correctIndex, currentIndex, el}
+  let tileSize = 0;
+  let isGameReady = false;
+
+  function setStatus(msg) { statusEl.textContent = msg; }
+
+  function clearBoard() {
+    board.innerHTML = "";
+    tiles = [];
+    isGameReady = false;
+    shuffleBtn.disabled = true;
+    resetBtn.disabled = true;
+  }
+
+  function createTiles(imageUrl) {
+    clearBoard();
+
+    const rect = board.getBoundingClientRect();
+    tileSize = rect.width / N;
+
+    for (let i = 0; i < N*N; i++) {
+      const el = document.createElement("div");
+      el.className = "tile";
+      el.draggable = false;
+
+      // 背景是同一张图，通过 background-position 拼成九宫格
+      el.style.width = `${tileSize}px`;
+      el.style.height = `${tileSize}px`;
+      el.style.backgroundImage = `url("${imageUrl}")`;
+      el.style.backgroundSize = `${N*100}% ${N*100}%`;
+
+      const row = Math.floor(i / N);
+      const col = i % N;
+
+      el.style.backgroundPosition = `${col * (100/(N-1))}% ${row * (100/(N-1))}%`;
+
+      board.appendChild(el);
+
+      tiles.push({
+        id: i,
+        correctIndex: i,
+        currentIndex: i,
+        el
+      });
+    }
+
+    layoutTiles();
+    attachInteraction();
+    isGameReady = true;
+    shuffleBtn.disabled = false;
+    resetBtn.disabled = false;
+    setStatus("已生成九宫格，点击“重新打乱”开始挑战！");
+  }
+
+  function layoutTiles() {
+    tiles.forEach(t => {
+      const row = Math.floor(t.currentIndex / N);
+      const col = t.currentIndex % N;
+      t.el.style.left = `${col * tileSize}px`;
+      t.el.style.top  = `${row * tileSize}px`;
+    });
+  }
+
+  function shuffleTiles() {
+    if (!isGameReady) return;
+
+    // Fisher-Yates shuffle currentIndex
+    const idxs = tiles.map(t => t.currentIndex);
+    for (let i = idxs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+    }
+    tiles.forEach((t, k) => t.currentIndex = idxs[k]);
+
+    layoutTiles();
+    setStatus("已打乱！开始拼吧 🤹");
+  }
+
+  function resetTilesToCorrect() {
+    tiles.forEach(t => t.currentIndex = t.correctIndex);
+    layoutTiles();
+    setStatus("已恢复原图～");
+  }
+
+  function isSolved() {
+    return tiles.every(t => t.currentIndex === t.correctIndex);
+  }
+
+  function praise() {
+    const praises = [
+      "太强了！你的观察力和耐心简直拉满！🌟",
+      "完美复原！你是拼图王者！👑",
+      "这都被你拼回来了？离谱的厉害！🔥",
+      "稳！又快又准，优秀得很！👏",
+      "恭喜通关！你对细节的掌控太牛了！😎"
+    ];
+    return praises[Math.floor(Math.random() * praises.length)];
+  }
+
+  // 交互：拖一个 tile 到另一个 tile 上 => 交换
+  function attachInteraction() {
+    let draggingTile = null;
+    let startX = 0, startY = 0;
+    let originLeft = 0, originTop = 0;
+
+    function pointerDown(e, tile) {
+      if (!isGameReady) return;
+      draggingTile = tile;
+      tile.el.classList.add("dragging");
+
+      const p = getPoint(e);
+      startX = p.x; startY = p.y;
+
+      originLeft = parseFloat(tile.el.style.left);
+      originTop  = parseFloat(tile.el.style.top);
+
+      tile.el.setPointerCapture?.(e.pointerId);
+    }
+
+    function pointerMove(e) {
+      if (!draggingTile) return;
+      const p = getPoint(e);
+      const dx = p.x - startX;
+      const dy = p.y - startY;
+      draggingTile.el.style.left = `${originLeft + dx}px`;
+      draggingTile.el.style.top  = `${originTop + dy}px`;
+    }
+
+    function pointerUp(e) {
+      if (!draggingTile) return;
+
+      draggingTile.el.classList.remove("dragging");
+
+      // 找到落点在谁的格子里
+      const dropIndex = getIndexFromPoint(getPoint(e));
+      const dragIndex = draggingTile.currentIndex;
+
+      if (dropIndex != null && dropIndex !== dragIndex) {
+        const other = tiles.find(t => t.currentIndex === dropIndex);
+        // 交换 currentIndex
+        other.currentIndex = dragIndex;
+        draggingTile.currentIndex = dropIndex;
+      }
+
+      layoutTiles();
+
+      if (isSolved()) {
+        setStatus("🎉 恭喜你拼回原图！" + praise());
+        isGameReady = false; // 防止继续乱动
+        setTimeout(() => { isGameReady = true; }, 300); 
+      }
+
+      draggingTile = null;
+    }
+
+    tiles.forEach(tile => {
+      tile.el.onpointerdown = (e) => pointerDown(e, tile);
+    });
+
+    board.onpointermove = pointerMove;
+    board.onpointerup = pointerUp;
+    board.onpointercancel = pointerUp;
+  }
+
+  function getPoint(e) {
+    const rect = board.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function getIndexFromPoint(p) {
+    if (p.x < 0 || p.y < 0 || p.x > board.clientWidth || p.y > board.clientHeight) {
+      return null;
+    }
+    const col = Math.floor(p.x / tileSize);
+    const row = Math.floor(p.y / tileSize);
+    return row * N + col;
+  }
+
+  // 当窗口变化时重新计算尺寸
+  function handleResize() {
+    if (!imgURL || tiles.length === 0) return;
+    const rect = board.getBoundingClientRect();
+    tileSize = rect.width / N;
+    tiles.forEach(t => {
+      t.el.style.width = `${tileSize}px`;
+      t.el.style.height = `${tileSize}px`;
+    });
+    layoutTiles();
+  }
+  window.addEventListener("resize", handleResize);
+
+  // 上传/拍照
+  fileInput.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    imgURL = url;
+
+    // 先预加载，避免背景显示延迟
+    const img = new Image();
+    img.onload = () => {
+      createTiles(imgURL);
+      shuffleTiles();
+    };
+    img.src = imgURL;
+
+    setStatus("图片加载中…");
+  });
+
+  shuffleBtn.addEventListener("click", shuffleTiles);
+  resetBtn.addEventListener("click", resetTilesToCorrect);
+
+})();
+</script>
+</body>
+</html>

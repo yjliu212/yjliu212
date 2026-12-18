@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Find 1 to 25 Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f4f4f4;
+      padding: 30px;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    p {
+      margin-bottom: 10px;
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(5, 70px);
+      gap: 10px;
+      justify-content: center;
+      margin: 25px auto;
+    }
+
+    .cell {
+      width: 70px;
+      height: 70px;
+      background: white;
+      border: 2px solid #333;
+      font-size: 26px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      border-radius: 8px;
+    }
+
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+      margin: 10px;
+      cursor: pointer;
+      border-radius: 6px;
+      border: none;
+      background: #007bff;
+      color: white;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #status {
+      font-size: 20px;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Find Numbers 1 to 25</h1>
+  <p>
+    Visually find numbers 1 to 25 in order as fast as you can.<br>
+    A new round loads automatically every 25 seconds.
+  </p>
+
+  <button onclick="startGame()">Start</button>
+  <button onclick="stopGame()">Stop</button>
+
+  <div id="grid"></div>
+
+  <div id="status">Click Start</div>
+
+  <script>
+    let timer = null;
+    let round = 0;
+    let timeLeft = 25;
+    let countdownInterval = null;
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function generateRound() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      round++;
+      timeLeft = 25;
+
+      const numbers = shuffle([...Array(25).keys()].map(n => n + 1));
+
+      numbers.forEach(num => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.textContent = num;
+        grid.appendChild(cell);
+      });
+
+      document.getElementById("status").textContent =
+        "Round " + round + " | Time: " + timeLeft + "s";
+    }
+
+    function startGame() {
+      stopGame();
+      round = 0;
+      generateRound();
+
+      countdownInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById("status").textContent =
+          "Round " + round + " | Time: " + timeLeft + "s";
+        if (timeLeft <= 0) {
+          generateRound();
+        }
+      }, 1000);
+    }
+
+    function stopGame() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      document.getElementById("status").textContent = "Stopped";
+    }
+  </script>
+
+</body>
+</html>

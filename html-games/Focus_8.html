@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Repeat Number Challenge</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f5f5f5;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin-top: 25px;
+    }
+
+    p {
+      margin-bottom: 10px;
+    }
+
+    #gameArea {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      justify-items: center;
+      gap: 20px 40px;
+      max-width: 780px;
+      margin: 20px auto;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+      padding: 40px;
+      min-height: 220px;
+    }
+
+    .number {
+      font-weight: bold;
+      user-select: none;
+      line-height: 1;
+    }
+
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #status {
+      margin-top: 15px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Repeat Number Challenge</h1>
+
+  <p>
+    Find the number that appears <strong>more than 3 times</strong>.<br>
+    A new round loads automatically every 2 seconds.
+  </p>
+
+  <div id="gameArea"></div>
+
+  <button onclick="startGame()">Start</button>
+  <button onclick="stopGame()">Stop</button>
+
+  <div id="status">Click Start</div>
+
+  <script>
+    const colors = [
+      "#2ecc71", "#3498db", "#e74c3c", "#9b59b6",
+      "#f39c12", "#1abc9c", "#8e44ad", "#6d4c41"
+    ];
+    const sizes = [52, 64, 78, 92];
+
+    let timer = null;
+    let round = 0;
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function generateRound() {
+      const gameArea = document.getElementById("gameArea");
+      gameArea.innerHTML = "";
+      round++;
+
+      const targetNumber = randomInt(1, 9);
+      let numbers = [targetNumber, targetNumber, targetNumber, targetNumber];
+
+      while (numbers.length < 8) {
+        const n = randomInt(1, 9);
+        if (n !== targetNumber && numbers.filter(x => x === n).length < 3) {
+          numbers.push(n);
+        }
+      }
+
+      shuffle(numbers).forEach(num => {
+        const span = document.createElement("span");
+        span.className = "number";
+        span.textContent = num;
+        span.style.fontSize = sizes[randomInt(0, sizes.length - 1)] + "px";
+        span.style.color = colors[randomInt(0, colors.length - 1)];
+        gameArea.appendChild(span);
+      });
+
+      document.getElementById("status").textContent =
+        "Round " + round + " | Repeated number: " + targetNumber;
+    }
+
+    function startGame() {
+      stopGame();
+      round = 0;
+      generateRound();
+      timer = setInterval(generateRound, 2000);
+    }
+
+    function stopGame() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      document.getElementById("status").textContent = "Stopped";
+    }
+  </script>
+
+</body>
+</html>

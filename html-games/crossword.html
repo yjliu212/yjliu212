@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>成语填字小游戏（本地可玩）</title>
+  <style>
+    :root{
+      --bg: #0b5a2a;
+      --tile: #ffef4a;
+      --tile2:#fff8a6;
+      --line:#ff8a00;
+      --blank:#ffffff;
+      --text:#111;
+      --accent:#2aa84a;
+      --btn:#c7a373;
+      --btnText:#3b2a14;
+      --shadow: rgba(0,0,0,.25);
+      --bad:#c62828;
+      --good:#1b5e20;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC","Microsoft YaHei", "Noto Sans CJK SC", "Heiti SC", Arial, sans-serif;
+      background: #0a3b1d;
+    }
+
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      box-sizing:border-box;
+    }
+
+    .board{
+      position:relative;
+      width:min(980px, 98vw);
+      background: var(--bg);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px var(--shadow);
+      padding: 18px 16px 16px 16px;
+      box-sizing:border-box;
+      overflow:hidden;
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+
+    .title{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      color:#eafff0;
+      font-weight:700;
+      letter-spacing:.5px;
+      user-select:none;
+    }
+    .title .dot{
+      width:10px;height:10px;border-radius:50%;
+      background:#41d37a;
+      box-shadow:0 0 0 3px rgba(65,211,122,.25);
+    }
+    .title small{
+      opacity:.85;
+      font-weight:600;
+    }
+
+    .main{
+      display:grid;
+      grid-template-columns: 1fr 160px;
+      gap:16px;
+      align-items:start;
+    }
+
+    @media (max-width: 860px){
+      .main{ grid-template-columns: 1fr; }
+      .side{ order:-1; display:flex; gap:10px; flex-wrap:wrap; }
+      .btn{ flex:1; min-width:90px; }
+    }
+
+    /* grid */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(9, 64px);
+      grid-template-rows: repeat(9, 64px);
+      gap:0;
+      justify-content:center;
+      align-content:center;
+      padding:10px;
+      box-sizing:border-box;
+      border-radius:14px;
+      background: rgba(0,0,0,.06);
+    }
+
+    @media (max-width: 640px){
+      .grid{
+        grid-template-columns: repeat(9, 46px);
+        grid-template-rows: repeat(9, 46px);
+      }
+    }
+
+    .cell{
+      box-sizing:border-box;
+      border: 1px solid transparent;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 34px;
+      font-weight: 800;
+      user-select:none;
+      position:relative;
+    }
+
+    .cell.block{
+      background: transparent;
+      border-color: transparent;
+      pointer-events:none;
+    }
+
+    .cell.tile{
+      background: var(--blank);
+      border: 1.5px solid rgba(255,138,0,.75);
+      cursor:pointer;
+      transition: transform .04s ease, box-shadow .12s ease, background .12s ease;
+    }
+
+    .cell.tile.filled{
+      background: var(--tile);
+    }
+
+    .cell.tile:hover{
+      box-shadow:0 6px 14px rgba(0,0,0,.12);
+      transform: translateY(-1px);
+    }
+
+    .cell.tile.selected{
+      outline: 4px solid rgba(42,168,74,.55);
+      z-index:2;
+    }
+
+    .cell .char{
+      line-height:1;
+      color: var(--text);
+    }
+
+    .cell.tile.wrong .char{ color: var(--bad); }
+    .cell.tile.correct .char{ color: var(--text); }
+
+    .hintTag{
+      position:absolute;
+      right:6px;
+      bottom:6px;
+      font-size:12px;
+      font-weight:700;
+      padding:2px 6px;
+      border-radius:10px;
+      background: rgba(42,168,74,.16);
+      color: #0c5f2c;
+      display:none;
+    }
+    .cell.tile.hinted .hintTag{ display:block; }
+
+    /* side buttons */
+    .side{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:stretch;
+      justify-content:flex-start;
+    }
+
+    .btn{
+      background: var(--btn);
+      color: var(--btnText);
+      border:none;
+      border-radius:14px;
+      padding:14px 12px;
+      font-size:18px;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow: 0 10px 18px rgba(0,0,0,.20);
+      transition: transform .05s ease, filter .15s ease;
+    }
+    .btn:hover{ filter: brightness(1.03); transform: translateY(-1px); }
+    .btn:active{ transform: translateY(0); }
+
+    .panel{
+      margin-top:6px;
+      padding:12px;
+      border-radius:14px;
+      background: rgba(255,255,255,.08);
+      color:#eafff0;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .panel h3{
+      margin:0 0 8px 0;
+      font-size:14px;
+      opacity:.9;
+      letter-spacing:.3px;
+    }
+    .panel .row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .chip{
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.16);
+      color:#eafff0;
+      padding:8px 10px;
+      border-radius:12px;
+      font-weight:800;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .05s ease, background .12s ease;
+    }
+    .chip:hover{ transform: translateY(-1px); background: rgba(255,255,255,.16); }
+    .chip:active{ transform: translateY(0); }
+
+    .status{
+      margin-top:10px;
+      font-size:14px;
+      line-height:1.35;
+      opacity:.95;
+    }
+    .status b{ color:#e7ffef; }
+    .status .ok{ color:#c8ffd9; font-weight:900; }
+    .status .bad{ color:#ffd2d2; font-weight:900; }
+
+    .toast{
+      position:absolute;
+      left:50%;
+      top:14px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.55);
+      color:#fff;
+      padding:10px 12px;
+      border-radius:12px;
+      font-weight:800;
+      box-shadow: 0 10px 18px rgba(0,0,0,.25);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(4px);
+    }
+
+    .footerNote{
+      margin-top:10px;
+      font-size:12px;
+      opacity:.75;
+      color:#eafff0;
+    }
+
+    .shake{
+      animation: shake .18s linear 2;
+    }
+    @keyframes shake{
+      0%{ transform: translateX(0); }
+      25%{ transform: translateX(-2px); }
+      50%{ transform: translateX(2px); }
+      75%{ transform: translateX(-2px); }
+      100%{ transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="board">
+    <div class="toast" id="toast"></div>
+
+    <div class="topbar">
+      <div class="title">
+        <span class="dot"></span>
+        成语填字小游戏 <small>（点击格子输入）</small>
+      </div>
+      <div class="title" style="gap:8px;">
+        <small id="progressText">0/0</small>
+      </div>
+    </div>
+
+    <div class="main">
+      <div>
+        <div class="grid" id="grid"></div>
+
+        <div class="footerNote">
+          操作：点击格子 → 直接键盘输入一个汉字（Backspace 删除）；或点右侧候选字。<br/>
+          你也可以自己改“题库/布局”，在 JS 里新增 puzzles 即可。
+        </div>
+      </div>
+
+      <div class="side">
+        <button class="btn" id="btnNew">新局</button>
+        <button class="btn" id="btnHint">提示</button>
+        <button class="btn" id="btnReveal">答案</button>
+
+        <div class="panel">
+          <h3>候选字（点一下填入）</h3>
+          <div class="row" id="bank"></div>
+          <div class="status" id="status"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/**
+ * 9x9 board.
+ * Use (r,c) 0-based.
+ * We'll build a puzzle close to your screenshot #2 (the solved one).
+ * Words:
+ *  心灵手巧 (vertical on left)
+ *  心想事成 (horizontal top)
+ *  万事如意 (vertical right)
+ *  心满意足 (vertical mid-left)
+ *  手舞足蹈 (horizontal bottom)
+ *  指手画脚 (horizontal very top in your screenshot #1; we keep it as extra word in bank, can add later)
+ */
+const puzzles = [
+  {
+    id: "p1",
+    name: "成语填字 01",
+    size: 9,
+    // Map of cells that exist and their answers
+    // Layout (approx):
+    // Row 0: ....万....
+    // Row 1: .心想事成.
+    // Row 2: ..满..如.
+    // Row 3: ..意..意.
+    // Row 4: 心灵手舞足蹈
+    // Row 5: 巧........
+    // plus a small left column "心灵手巧" is r2..r5 at c0, and "手舞足蹈" at r4 c2..c5
+    answers: (function(){
+      const A = {};
+      const set = (r,c,ch)=>{ A[`${r},${c}`]=ch; };
+
+      // 万 (top)
+      set(0,4,"万");
+
+      // 心想事成 across row 1, col 2..5
+      set(1,2,"心");
+      set(1,3,"想");
+      set(1,4,"事");
+      set(1,5,"成");
+
+      // 心灵手巧 vertical col 0, row 2..5
+      set(2,0,"心");
+      set(3,0,"灵");
+      set(4,0,"手");
+      set(5,0,"巧");
+
+      // 心满意足 vertical col 2, row 1..4 (shares 心 at 1,2)
+      set(2,2,"满");
+      set(3,2,"意");
+      set(4,2,"足");
+
+      // 万事如意 vertical col 4, row 0..3 (shares 事 at 1,4)
+      set(2,4,"如");
+      set(3,4,"意");
+
+      // 手舞足蹈 horizontal row 4 col 1..4? (we already used col2 as 足, so do col1..4 = 舞 足 蹈 with 手 at col0)
+      // In screenshot: row 4 looks like "手 舞 足 蹈"
+      set(4,1,"舞");
+      // set(4,2,"足") already
+      set(4,3,"蹈");
+
+      // add a connector: put "满" "意" above already present; good.
+
+      // OPTIONAL: add extra tiles "如意" already there.
+
+      return A;
+    })(),
+    // Word list shown for reference (optional)
+    words: ["心想事成","万事如意","心满意足","心灵手巧","手舞足蹈","指手画脚"],
+  }
+];
+
+let current = null;
+let filled = {};     // { "r,c": "字" }
+let hinted = new Set();
+let selectedKey = null;
+
+const gridEl = document.getElementById("grid");
+const bankEl = document.getElementById("bank");
+const statusEl = document.getElementById("status");
+const progressText = document.getElementById("progressText");
+const toastEl = document.getElementById("toast");
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  setTimeout(()=>toastEl.classList.remove("show"), 900);
+}
+
+function loadGame(puzzle){
+  current = puzzle;
+  const saved = localStorage.getItem(`idiom_cross_${puzzle.id}`);
+  filled = {};
+  hinted = new Set();
+  selectedKey = null;
+
+  if (saved){
+    try{
+      const obj = JSON.parse(saved);
+      if (obj && obj.filled) filled = obj.filled;
+      if (obj && obj.hinted) hinted = new Set(obj.hinted);
+    }catch(e){}
+  }
+  render();
+  toast(`已载入：${puzzle.name}`);
+}
+
+function saveGame(){
+  if (!current) return;
+  localStorage.setItem(`idiom_cross_${current.id}`, JSON.stringify({
+    filled,
+    hinted: Array.from(hinted),
+    t: Date.now()
+  }));
+}
+
+function keyToRC(key){
+  const [r,c] = key.split(",").map(x=>parseInt(x,10));
+  return {r,c};
+}
+
+function allKeys(){
+  return Object.keys(current.answers);
+}
+
+function isChineseChar(ch){
+  // allow CJK + common punctuation? Keep strict for one char
+  return typeof ch === "string" && ch.length === 1 && /[\u3400-\u9FFF]/.test(ch);
+}
+
+function setCell(key, ch){
+  if (!current.answers[key]) return;
+  if (ch === ""){
+    delete filled[key];
+    hinted.delete(key);
+    saveGame();
+    render();
+    return;
+  }
+  filled[key] = ch;
+  saveGame();
+  render();
+}
+
+function checkKey(key){
+  if (!current.answers[key]) return null;
+  const expected = current.answers[key];
+  const got = filled[key] || "";
+  if (!got) return null;
+  return got === expected;
+}
+
+function progress(){
+  const keys = allKeys();
+  let done = 0;
+  let correct = 0;
+  for (const k of keys){
+    if (filled[k]) done++;
+    if (filled[k] && filled[k] === current.answers[k]) correct++;
+  }
+  return {done, total: keys.length, correct};
+}
+
+function buildBankChars(){
+  // collect all unique chars from all target answers
+  const set = new Set(Object.values(current.answers));
+  // plus add some extra chars from word list (e.g. 指手画脚) if not in grid
+  for (const w of current.words || []){
+    for (const ch of w.split("")) set.add(ch);
+  }
+  // sort by unicode for stable display
+  return Array.from(set).sort((a,b)=>a.localeCompare(b, "zh-CN"));
+}
+
+function renderBank(){
+  bankEl.innerHTML = "";
+  const chars = buildBankChars();
+  for (const ch of chars){
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = ch;
+    chip.title = "点击填入选中格子";
+    chip.addEventListener("click", ()=>{
+      if (!selectedKey){
+        toast("先点一个格子");
+        return;
+      }
+      setCell(selectedKey, ch);
+    });
+    bankEl.appendChild(chip);
+  }
+}
+
+function renderStatus(){
+  const p = progress();
+  progressText.textContent = `${p.correct}/${p.total}`;
+
+  const keys = allKeys();
+  const wrong = keys.filter(k => filled[k] && filled[k] !== current.answers[k]).length;
+  const empty = keys.filter(k => !filled[k]).length;
+
+  let msg = `已填：<b>${p.done}</b> / <b>${p.total}</b>，`;
+  msg += wrong ? `错误：<span class="bad">${wrong}</span>，` : `错误：<span class="ok">0</span>，`;
+  msg += `未填：<b>${empty}</b>`;
+
+  if (p.correct === p.total){
+    msg += `<div class="ok" style="margin-top:6px;">🎉 全部正确！</div>`;
+  }
+  statusEl.innerHTML = msg;
+}
+
+function renderGrid(){
+  gridEl.innerHTML = "";
+  const N = current.size;
+
+  // compute blocks: any cell not in answers is block
+  for (let r=0; r<N; r++){
+    for (let c=0; c<N; c++){
+      const key = `${r},${c}`;
+      const cell = document.createElement("div");
+
+      if (!current.answers[key]){
+        cell.className = "cell block";
+      }else{
+        cell.className = "cell tile";
+        const val = filled[key] || "";
+        if (val) cell.classList.add("filled");
+
+        const ok = checkKey(key);
+        if (ok === true) cell.classList.add("correct");
+        if (ok === false) cell.classList.add("wrong");
+
+        if (selectedKey === key) cell.classList.add("selected");
+        if (hinted.has(key)) cell.classList.add("hinted");
+
+        const span = document.createElement("div");
+        span.className = "char";
+        span.textContent = val;
+
+        const tag = document.createElement("div");
+        tag.className = "hintTag";
+        tag.textContent = "提示";
+
+        cell.appendChild(span);
+        cell.appendChild(tag);
+
+        cell.addEventListener("click", ()=>{
+          selectedKey = key;
+          render(); // re-render to show selection
+        });
+      }
+
+      gridEl.appendChild(cell);
+    }
+  }
+}
+
+function render(){
+  if (!current) return;
+  renderGrid();
+  renderBank();
+  renderStatus();
+}
+
+function hintOne(){
+  const keys = allKeys();
+  // prefer empty cells
+  const empties = keys.filter(k => !filled[k]);
+  const candidates = empties.length ? empties : keys.filter(k => filled[k] !== current.answers[k]);
+
+  if (!candidates.length){
+    toast("没有可提示的格子了");
+    return;
+  }
+  const k = candidates[Math.floor(Math.random() * candidates.length)];
+  filled[k] = current.answers[k];
+  hinted.add(k);
+  selectedKey = k;
+  saveGame();
+  render();
+  toast("已提示 1 格");
+}
+
+function revealAll(){
+  for (const k of allKeys()){
+    filled[k] = current.answers[k];
+  }
+  saveGame();
+  render();
+  toast("已显示答案");
+}
+
+function newGame(){
+  // clear save + reload same puzzle
+  if (!current) return;
+  localStorage.removeItem(`idiom_cross_${current.id}`);
+  loadGame(current);
+}
+
+document.getElementById("btnNew").addEventListener("click", newGame);
+document.getElementById("btnHint").addEventListener("click", hintOne);
+document.getElementById("btnReveal").addEventListener("click", revealAll);
+
+// Keyboard input
+document.addEventListener("keydown", (e)=>{
+  if (!current) return;
+  if (!selectedKey) return;
+
+  if (e.key === "Backspace" || e.key === "Delete"){
+    setCell(selectedKey, "");
+    e.preventDefault();
+    return;
+  }
+
+  // allow arrow move (optional)
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
+    const {r,c} = keyToRC(selectedKey);
+    const step = (dr,dc)=>{
+      let rr=r+dr, cc=c+dc;
+      while (rr>=0 && rr<current.size && cc>=0 && cc<current.size){
+        const k = `${rr},${cc}`;
+        if (current.answers[k]){
+          selectedKey = k;
+          render();
+          return;
+        }
+        rr += dr; cc += dc;
+      }
+    };
+    if (e.key==="ArrowUp") step(-1,0);
+    if (e.key==="ArrowDown") step(1,0);
+    if (e.key==="ArrowLeft") step(0,-1);
+    if (e.key==="ArrowRight") step(0,1);
+    e.preventDefault();
+    return;
+  }
+
+  // try capture single Chinese char (IME will commit as one char)
+  // Many browsers send it via key as that character.
+  if (e.key && e.key.length === 1 && isChineseChar(e.key)){
+    setCell(selectedKey, e.key);
+
+    // quick feedback animation if wrong
+    const ok = checkKey(selectedKey);
+    if (ok === false){
+      // add shake to grid briefly
+      gridEl.classList.remove("shake");
+      // force reflow
+      void gridEl.offsetWidth;
+      gridEl.classList.add("shake");
+    }
+  }
+});
+
+// Start
+loadGame(puzzles[0]);
+</script>
+</body>
+</html>

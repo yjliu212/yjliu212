@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>五子棋 Gomoku vs Computer (Local HTML)</title>
+  <style>
+    :root{
+      --board-size: 600px;
+      --grid: 15;
+      --pad: 22px;
+      --shadow: rgba(0,0,0,.2);
+      --wood: #e7c27a;
+    }
+    body{
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+      margin:0; background:#f7f7f7; min-height:100vh;
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .wrap{display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; justify-content:center;}
+    .board-card,.panel{
+      background:#fff; border-radius:14px; box-shadow:0 10px 30px var(--shadow);
+      padding:14px;
+    }
+    canvas{
+      width:min(var(--board-size), 92vw);
+      height:min(var(--board-size), 92vw);
+      display:block; background:var(--wood);
+      border-radius:10px; cursor:pointer; touch-action:manipulation;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.5);
+    }
+    h1{margin:0 0 8px; font-size:20px;}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0;}
+    button{
+      border:0; background:#111; color:#fff; padding:10px 12px; border-radius:10px;
+      cursor:pointer; font-weight:700;
+    }
+    button.secondary{background:#ececec; color:#111; font-weight:650;}
+    button:active{transform:translateY(1px);}
+    .status{
+      margin-top:10px; padding:10px 12px; background:#f3f3f3; border-radius:10px; line-height:1.4;
+    }
+    label{display:flex; gap:8px; align-items:center; user-select:none; font-size:14px;}
+    input[type="checkbox"]{width:16px; height:16px;}
+    select{
+      padding:9px 10px; border-radius:10px; border:1px solid #ddd; background:#fff;
+      font-weight:650;
+    }
+    .small{font-size:13px; color:rgba(0,0,0,.6); margin-top:10px;}
+    .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+      background:#eee; padding:1px 6px; border-radius:6px; font-size:12px;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="board-card">
+      <canvas id="c" width="600" height="600"></canvas>
+    </div>
+
+    <div class="panel" style="width:min(520px, 92vw);">
+      <h1>五子棋：人类(黑) vs 电脑(白)</h1>
+
+      <div class="row">
+        <button id="restart">重新开始</button>
+        <button id="undo" class="secondary" title="悔棋 (Ctrl+Z)">悔棋</button>
+      </div>
+
+      <div class="row">
+        <label>AI 难度：
+          <select id="level">
+            <option value="easy">Easy（更随机）</option>
+            <option value="medium" selected>Medium（均衡）</option>
+            <option value="hard">Hard（更强防守/进攻）</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row">
+        <label><input id="showLast" type="checkbox" checked />显示最后一步</label>
+        <label><input id="snap" type="checkbox" checked />吸附到交点</label>
+      </div>
+
+      <div class="status" id="status">你执黑先行。点击棋盘落子。</div>
+
+      <div class="small">
+        快捷键：<span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 悔棋（回退两步），
+        <span class="kbd">R</span> 重新开始
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const GRID = 15;
+  const EMPTY = 0, BLACK = 1, WHITE = 2;
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const restartBtn = document.getElementById('restart');
+  const undoBtn = document.getElementById('undo');
+  const statusEl = document.getElementById('status');
+  const showLastEl = document.getElementById('showLast');
+  const snapEl = document.getElementById('snap');
+  const levelEl = document.getElementById('level');
+
+  const W = canvas.width, H = canvas.height;
+  const PAD = 22;
+  const step = (W - 2*PAD) / (GRID - 1);
+  const radius = step * 0.42;
+
+  let board, moves, current, gameOver, thinking;
+
+  function resetGame(){
+    board = Array.from({length: GRID}, () => Array(GRID).fill(EMPTY));
+    moves = []; // {x,y,player}
+    current = BLACK;
+    gameOver = false;
+    thinking = false;
+    setStatus("你执黑先行。点击棋盘落子。");
+    draw();
+  }
+
+  function setStatus(msg){ statusEl.textContent = msg; }
+
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    // subtle vignette
+    const g = ctx.createRadialGradient(W*0.5,H*0.45, W*0.1, W*0.5,H*0.5, W*0.7);
+    g.addColorStop(0, 'rgba(255,255,255,0.18)');
+    g.addColorStop(1, 'rgba(0,0,0,0.05)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // grid
+    ctx.strokeStyle = "#2b2b2b";
+    ctx.lineWidth = 1;
+    for (let i=0;i<GRID;i++){
+      const x = PAD + i*step;
+      const y = PAD + i*step;
+
+      ctx.beginPath(); ctx.moveTo(x, PAD); ctx.lineTo(x, H-PAD); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W-PAD, y); ctx.stroke();
+    }
+
+    // star points
+    const stars = [[3,3],[3,11],[7,7],[11,3],[11,11]];
+    ctx.fillStyle = "#1c1c1c";
+    for (const [sx,sy] of stars){
+      const px = PAD + sx*step, py = PAD + sy*step;
+      ctx.beginPath(); ctx.arc(px,py, step*0.12, 0, Math.PI*2); ctx.fill();
+    }
+
+    // stones
+    for (let x=0;x<GRID;x++){
+      for (let y=0;y<GRID;y++){
+        const v = board[x][y];
+        if (v !== EMPTY) drawStone(x,y,v);
+      }
+    }
+
+    // highlight last move
+    if (showLastEl.checked && moves.length){
+      const last = moves[moves.length-1];
+      const px = PAD + last.x*step, py = PAD + last.y*step;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,0,0,0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py, radius*0.55, 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawStone(x,y,player){
+    const px = PAD + x*step, py = PAD + y*step;
+
+    ctx.save();
+    // shadow
+    ctx.beginPath();
+    ctx.arc(px + 1.2, py + 1.6, radius, 0, Math.PI*2);
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.fill();
+
+    // gradient
+    const grad = ctx.createRadialGradient(px - radius*0.25, py - radius*0.25, radius*0.2, px, py, radius*1.1);
+    if (player === BLACK){
+      grad.addColorStop(0, "#555");
+      grad.addColorStop(0.45, "#222");
+      grad.addColorStop(1, "#000");
+    } else {
+      grad.addColorStop(0, "#fff");
+      grad.addColorStop(0.55, "#e9e9e9");
+      grad.addColorStop(1, "#cfcfcf");
+    }
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI*2);
+    ctx.fillStyle = grad; ctx.fill();
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = player===BLACK ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.10)";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function getCellFromEvent(e){
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+
+    if (mx < PAD - step*0.5 || mx > W - PAD + step*0.5 || my < PAD - step*0.5 || my > H - PAD + step*0.5) {
+      return null;
+    }
+
+    if (snapEl.checked){
+      const x = clamp(Math.round((mx - PAD) / step), 0, GRID-1);
+      const y = clamp(Math.round((my - PAD) / step), 0, GRID-1);
+      return {x,y};
+    } else {
+      const nx = clamp(Math.round((mx - PAD) / step), 0, GRID-1);
+      const ny = clamp(Math.round((my - PAD) / step), 0, GRID-1);
+      const px = PAD + nx*step, py = PAD + ny*step;
+      if (Math.hypot(mx-px, my-py) > step*0.42) return null;
+      return {x:nx, y:ny};
+    }
+  }
+
+  function place(x,y,player){
+    if (gameOver) return false;
+    if (board[x][y] !== EMPTY) return false;
+
+    board[x][y] = player;
+    moves.push({x,y,player});
+
+    const winner = checkWin(x,y,player);
+    if (winner){
+      gameOver = true;
+      setStatus(winner === BLACK ? "你赢了！(黑棋五连)" : "电脑赢了！(白棋五连)");
+      draw();
+      return true;
+    }
+
+    draw();
+    return true;
+  }
+
+  function checkWin(x,y,player){
+    const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+    for (const [dx,dy] of dirs){
+      let count = 1;
+      count += countDir(x,y,dx,dy,player);
+      count += countDir(x,y,-dx,-dy,player);
+      if (count >= 5) return player;
+    }
+    return 0;
+  }
+  function countDir(x,y,dx,dy,player){
+    let c=0, i=x+dx, j=y+dy;
+    while (i>=0 && i<GRID && j>=0 && j<GRID && board[i][j]===player){
+      c++; i+=dx; j+=dy;
+    }
+    return c;
+  }
+
+  // --- AI ---
+  // We pick candidate moves near existing stones, score them, choose best.
+  // Scoring considers: immediate win, immediate block, open fours, open threes, etc.
+  function aiMove(){
+    if (gameOver) return;
+    thinking = true;
+    setStatus("电脑思考中…");
+    const level = levelEl.value;
+
+    // think delay for feel
+    const delay = level === "easy" ? 120 : (level === "medium" ? 160 : 220);
+
+    setTimeout(() => {
+      const move = chooseAiMove(level);
+      if (move){
+        place(move.x, move.y, WHITE);
+      }
+      if (!gameOver){
+        setStatus("轮到你了（黑棋）。");
+      }
+      thinking = false;
+    }, delay);
+  }
+
+  function chooseAiMove(level){
+    // If board empty: play center
+    if (moves.length === 0) return {x:7,y:7};
+
+    const candidates = generateCandidates();
+    if (candidates.length === 0) return null;
+
+    // Easy: sometimes random among top K
+    // Medium: best score
+    // Hard: stronger (more lookahead-ish via extra weights)
+    let best = [];
+    let bestScore = -Infinity;
+
+    for (const {x,y} of candidates){
+      const s = evaluateMove(x,y,WHITE,level) + 0.02*Math.random(); // tiny noise
+      if (s > bestScore){
+        bestScore = s;
+        best = [{x,y,score:s}];
+      } else if (Math.abs(s - bestScore) < 1e-9){
+        best.push({x,y,score:s});
+      }
+    }
+
+    if (level === "easy"){
+      // take from top ~10% candidates
+      const scored = candidates.map(({x,y}) => ({x,y,score: evaluateMove(x,y,WHITE,level)}));
+      scored.sort((a,b)=>b.score-a.score);
+      // Always take an immediate win or critical block, even in easy mode
+      if (scored[0].score >= 5e8) return scored[0];
+      const k = Math.max(3, Math.floor(scored.length * 0.12));
+      return scored[Math.floor(Math.random()*k)];
+    }
+
+    // medium/hard: choose one of tied best
+    return best[Math.floor(Math.random()*best.length)];
+  }
+
+  function generateCandidates(){
+    const set = new Set();
+    const dirs = [-1,0,1];
+
+    // consider empty cells within distance 2 of any placed stone
+    for (const m of moves){
+      for (let dx=-2; dx<=2; dx++){
+        for (let dy=-2; dy<=2; dy++){
+          const x = m.x + dx, y = m.y + dy;
+          if (x<0||x>=GRID||y<0||y>=GRID) continue;
+          if (board[x][y] !== EMPTY) continue;
+          set.add(x + "," + y);
+        }
+      }
+    }
+
+    const arr = [];
+    for (const key of set){
+      const [x,y] = key.split(",").map(Number);
+      arr.push({x,y});
+    }
+    return arr;
+  }
+
+  function evaluateMove(x,y,player,level){
+    // Place temporarily
+    board[x][y] = player;
+
+    const opponent = (player === BLACK) ? WHITE : BLACK;
+
+    // 1) Immediate win?
+    if (checkWin(x,y,player) === player){
+      board[x][y] = EMPTY;
+      return 1e9;
+    }
+
+    // 2) Does it block opponent immediate win?
+    // check if opponent would win by playing here
+    board[x][y] = opponent;
+    const blocksWin = (checkWin(x,y,opponent) === opponent);
+    board[x][y] = player;
+
+    let score = 0;
+    if (blocksWin) score += 5e8;
+
+    // pattern-based scoring for both sides
+    score += patternScoreAt(x,y,player,level) * (level === "hard" ? 1.15 : 1.0);
+
+    // also consider opponent threats if we DON'T play here: emulate "defensive" scoring
+    // In hard mode, defense weight higher.
+    const defWeight = level === "hard" ? 0.95 : (level === "medium" ? 0.75 : 0.55);
+    score += defWeight * threatScoreIfOpponentHere(x,y,opponent);
+
+    // slight preference for center-ish positions
+    const cx = (GRID-1)/2, cy = (GRID-1)/2;
+    const dist = Math.hypot(x-cx, y-cy);
+    score += (level === "hard" ? 12 : 8) * (1 / (dist + 1));
+
+    // restore
+    board[x][y] = EMPTY;
+    return score;
+  }
+
+  function threatScoreIfOpponentHere(x,y,opponent){
+    // If opponent played here, how strong?
+    board[x][y] = opponent;
+    // if they win, huge (handled elsewhere but keep)
+    if (checkWin(x,y,opponent) === opponent){
+      board[x][y] = EMPTY;
+      return 9e8;
+    }
+    const s = patternScoreAt(x,y,opponent,"medium");
+    board[x][y] = EMPTY;
+    return s;
+  }
+
+  function patternScoreAt(x,y,player,level){
+    // Evaluate lines through (x,y) for player, counting best segments.
+    // We examine 4 directions and score based on:
+    //   five, open four, closed four, open three, closed three, open two
+    // We'll compute "max pattern" per direction and sum.
+    const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+    let total = 0;
+
+    for (const [dx,dy] of dirs){
+      const info = lineInfo(x,y,dx,dy,player);
+      total += scoreFromLineInfo(info, level);
+    }
+    return total;
+  }
+
+  function lineInfo(x,y,dx,dy,player){
+    // Build a string of 9 cells centered at (x,y): positions -4..+4
+    // map: out of bounds => 'B' (blocked), empty => '.', player => 'X', opponent => 'O'
+    const opponent = (player === BLACK) ? WHITE : BLACK;
+    let s = "";
+    for (let k=-4;k<=4;k++){
+      const i = x + k*dx;
+      const j = y + k*dy;
+      if (i<0||i>=GRID||j<0||j>=GRID) s += "B";
+      else if (board[i][j] === EMPTY) s += ".";
+      else if (board[i][j] === player) s += "X";
+      else s += "O";
+    }
+    // center should be X (because we placed)
+    // We'll look for patterns containing the center at index 4.
+    return s;
+  }
+
+  function scoreFromLineInfo(s, level){
+    // s length 9. center index=4.
+    // We'll check best patterns that include center.
+    // Consider windows of length 5..6 to detect openness.
+    // Simple heuristic patterns:
+    //  - XXXXX => five
+    //  - .XXXX. => open four
+    //  - BXXXX. or .XXXXB or OXXXX. etc => closed four
+    //  - .XXX.. / ..XXX. and variants => open three
+    //  - BXXX.. etc => closed three
+    //  - .XX... / ...XX. => open two
+    const center = 4;
+    let best = 0;
+
+    // Scan windows that include center
+    for (let start = 0; start <= 9-5; start++){
+      const end = start + 5;
+      if (!(start <= center && center < end)) continue;
+      const w = s.slice(start,end);
+
+      // blocked by opponent or boundary inside window doesn't automatically kill,
+      // but patterns with 'O' or 'B' reduce chance.
+      if (w === "XXXXX") best = Math.max(best, 1e7);
+
+      if (w === ".XXXX" || w === "XXXX." ) best = Math.max(best, 2.5e5); // half-open four-ish
+      if (w === ".XXX." ) best = Math.max(best, 3.0e4); // open three (short window)
+      if (w === ".XX.." || w === "..XX.") best = Math.max(best, 7.0e3);
+    }
+
+    // Check 6-length windows for openness like .XXXX.
+    for (let start = 0; start <= 9-6; start++){
+      const end = start + 6;
+      if (!(start <= center && center < end)) continue;
+      const w = s.slice(start,end);
+
+      if (w === ".XXXX.") best = Math.max(best, 2.0e6); // open four
+      if (w === ".XXX..") best = Math.max(best, 6.0e4);
+      if (w === "..XXX.") best = Math.max(best, 6.0e4);
+      if (w === ".XX.X.") best = Math.max(best, 7.5e4); // jump three
+      if (w === ".X.XX.") best = Math.max(best, 7.5e4); // jump three
+      if (w === ".XX..") best = Math.max(best, 1.2e4);
+    }
+
+    // Add small extras: count of X around center
+    const xCount = (s.match(/X/g) || []).length;
+    best += xCount * 120;
+
+    // Hard mode boosts threats slightly
+    if (level === "hard") best *= 1.08;
+
+    return best;
+  }
+
+  // --- Game flow ---
+  function onHumanClick(cell){
+    if (thinking || gameOver) return;
+    if (!cell) return;
+    if (current !== BLACK) return;
+
+    const ok = place(cell.x, cell.y, BLACK);
+    if (!ok) return;
+
+    if (!gameOver){
+      current = WHITE;
+      aiMove();
+      current = BLACK; // we keep "current" concept minimal; human always BLACK
+    }
+  }
+
+  function undoTwo(){
+    // Undo: AI move (if exists) + your move (if exists)
+    if (thinking) return;
+    if (moves.length === 0) return;
+
+    // If game over, allow undo to continue
+    if (gameOver) gameOver = false;
+
+    // last move (could be AI or human, but typically AI if game progressed)
+    const last = moves.pop();
+    board[last.x][last.y] = EMPTY;
+
+    // second last
+    if (moves.length){
+      const last2 = moves.pop();
+      board[last2.x][last2.y] = EMPTY;
+    }
+
+    setStatus("已悔棋。轮到你（黑棋）。");
+    draw();
+  }
+
+  canvas.addEventListener('click', (e) => {
+    const cell = getCellFromEvent(e);
+    onHumanClick(cell);
+  });
+
+  canvas.addEventListener('touchend', (e) => {
+    if (e.changedTouches && e.changedTouches.length){
+      const t = e.changedTouches[0];
+      const fake = { clientX: t.clientX, clientY: t.clientY };
+      const cell = getCellFromEvent(fake);
+      onHumanClick(cell);
+    }
+  }, {passive:true});
+
+  restartBtn.addEventListener('click', resetGame);
+  undoBtn.addEventListener('click', undoTwo);
+  showLastEl.addEventListener('change', draw);
+  snapEl.addEventListener('change', draw);
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){
+      e.preventDefault();
+      undoTwo();
+    } else if (e.key.toLowerCase() === 'r'){
+      resetGame();
+    }
+  });
+
+  resetGame();
+})();
+</script>
+</body>
+</html>

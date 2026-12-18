@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>大话骰 - 本地HTML小游戏</title>
+  <style>
+    :root{
+      --felt:#0f6a33;
+      --panel:#0b4d26;
+      --card:#0a3f20;
+      --btn:#1f2937;
+      --btn2:#111827;
+      --txt:#e5e7eb;
+      --muted:#cbd5e1;
+      --accent:#ef4444;
+      --gold:#f59e0b;
+      --white:#f8fafc;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "PingFang SC","Microsoft YaHei", Arial, sans-serif;
+      background:#0b1220;
+      color:var(--txt);
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+    }
+    .board{
+      width:min(1100px, 96vw);
+      height:min(680px, 92vh);
+      background: radial-gradient(1200px 700px at 50% 40%, #16934a 0%, var(--felt) 55%, #0b4d26 100%);
+      border-radius:24px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.5);
+      position:relative;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .topbar{
+      position:absolute; left:18px; right:18px; top:14px;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px;
+    }
+    .iconBtn{
+      width:44px; height:44px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.15);
+      background:rgba(0,0,0,.25);
+      color:var(--white);
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px;
+      user-select:none;
+    }
+    .score{
+      font-weight:800;
+      font-size:46px;
+      letter-spacing:1px;
+      color:rgba(255,70,70,.95);
+      text-shadow:0 10px 30px rgba(0,0,0,.4);
+    }
+    .main{
+      position:absolute; inset:74px 18px 18px 18px;
+      display:grid;
+      grid-template-columns: 1.2fr 1.0fr 1.05fr;
+      grid-template-rows: 1fr;
+      gap:16px;
+    }
+
+    /* left and middle */
+    .left, .mid, .right{
+      border-radius:18px;
+      background: rgba(0,0,0,.10);
+      border:1px solid rgba(255,255,255,.10);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      padding:14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .playerRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:10px;
+      border-radius:16px;
+      background:rgba(0,0,0,.18);
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .avatar{
+      width:88px; height:88px;
+      border-radius:14px;
+      background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(0,0,0,.22));
+      border:1px solid rgba(255,255,255,.18);
+      display:flex; align-items:center; justify-content:center;
+      font-size:34px;
+      user-select:none;
+      position:relative;
+      overflow:hidden;
+    }
+    .name{
+      font-weight:800;
+      letter-spacing:.5px;
+    }
+    .badge{
+      width:42px; height:42px;
+      border-radius:999px;
+      background: radial-gradient(circle at 30% 30%, #111827, #000);
+      border:1px solid rgba(255,255,255,.18);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:900;
+      font-size:18px;
+      color:var(--white);
+      box-shadow: 0 10px 24px rgba(0,0,0,.35);
+      flex:0 0 auto;
+    }
+    .diceStrip{
+      margin-top:12px;
+      padding:10px;
+      border-radius:16px;
+      background:rgba(0,0,0,.14);
+      border:1px solid rgba(255,255,255,.08);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-start;
+      flex-wrap:wrap;
+      min-height:78px;
+    }
+    .die{
+      width:56px; height:56px;
+      border-radius:14px;
+      background: rgba(248,250,252,.92);
+      color:#0b1220;
+      display:flex; align-items:center; justify-content:center;
+      font-size:34px;
+      font-weight:900;
+      box-shadow: 0 8px 18px rgba(0,0,0,.25);
+      border:1px solid rgba(0,0,0,.12);
+      user-select:none;
+    }
+    .die.hidden{
+      background: rgba(17,24,39,.92);
+      color: rgba(255,255,255,.85);
+      border:1px solid rgba(255,255,255,.12);
+    }
+
+    /* middle area */
+    .mid{
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      align-items:center;
+      justify-content:flex-start;
+    }
+    .cup{
+      width:150px; height:180px;
+      border-radius: 40px 40px 26px 26px;
+      background: linear-gradient(145deg, rgba(255,255,255,.18), rgba(0,0,0,.35));
+      border:1px solid rgba(255,255,255,.15);
+      box-shadow: inset 0 18px 32px rgba(255,255,255,.07), 0 18px 40px rgba(0,0,0,.35);
+      position:relative;
+      margin-top:6px;
+    }
+    .cup:before{
+      content:"";
+      position:absolute; left:18px; right:18px; top:18px; bottom:18px;
+      border-radius:30px;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.0));
+    }
+    .bidBox{
+      width:100%;
+      padding:14px 12px;
+      border-radius:18px;
+      background:rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.10);
+      text-align:center;
+    }
+    .bidText{
+      font-size:46px;
+      font-weight:900;
+      letter-spacing:1px;
+      margin:4px 0 2px;
+    }
+    .bidSub{
+      color:var(--muted);
+      font-size:13px;
+      margin:0;
+      line-height:1.4;
+    }
+    .log{
+      width:100%;
+      flex:1;
+      padding:12px;
+      border-radius:18px;
+      background:rgba(0,0,0,.16);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:auto;
+      font-size:13px;
+      line-height:1.45;
+    }
+    .log p{margin:0 0 8px}
+    .log .me{color:#e5e7eb}
+    .log .ai{color:#93c5fd}
+    .log .sys{color:#fcd34d}
+    .log .warn{color:#fda4af}
+
+    /* right panel: keypad */
+    .right{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .selectBar{
+      padding:12px;
+      border-radius:18px;
+      background:rgba(0,0,0,.20);
+      border:1px solid rgba(255,255,255,.10);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .selLeft{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .selTitle{
+      font-weight:800;
+      letter-spacing:.3px;
+    }
+    .selValue{
+      font-size:24px;
+      font-weight:900;
+      color:var(--white);
+    }
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .pad{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+    }
+    .key{
+      padding:14px 0;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(248,250,252,.92);
+      color:#ef4444;
+      font-weight:900;
+      font-size:22px;
+      cursor:pointer;
+      box-shadow: 0 10px 18px rgba(0,0,0,.25);
+      user-select:none;
+    }
+    .key:active{transform:translateY(1px)}
+    .actions{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+    }
+    .act{
+      padding:12px 0;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(17,24,39,.90);
+      color:var(--white);
+      font-weight:900;
+      font-size:18px;
+      cursor:pointer;
+      box-shadow: 0 10px 18px rgba(0,0,0,.25);
+      user-select:none;
+    }
+    .act.primary{background: rgba(34,197,94,.95); color:#052e16;}
+    .act.danger{background: rgba(239,68,68,.95); color:#2a0b0b;}
+    .act:disabled{
+      opacity:.45; cursor:not-allowed; transform:none;
+    }
+    .row2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .bigBtn{
+      padding:14px 0;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(17,24,39,.90);
+      color:var(--white);
+      font-weight:900;
+      font-size:20px;
+      cursor:pointer;
+      box-shadow: 0 10px 18px rgba(0,0,0,.25);
+      user-select:none;
+    }
+    .bigBtn.call{background: rgba(245,158,11,.95); color:#3b2304;}
+    .bigBtn.bid{background: rgba(59,130,246,.95); color:#071a3b;}
+    .bigBtn:disabled{opacity:.45; cursor:not-allowed;}
+    .settings{
+      position:absolute;
+      inset:auto 18px 18px 18px;
+      background:rgba(0,0,0,.55);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:16px;
+      padding:12px;
+      display:none;
+    }
+    .settings.show{display:block}
+    .settings label{display:flex; align-items:center; gap:10px; margin:8px 0; color:var(--muted)}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--muted);
+      font-size:12px;
+      user-select:none;
+    }
+    .toast{
+      position:absolute; left:50%; top:52%;
+      transform:translate(-50%,-50%);
+      padding:14px 16px;
+      background:rgba(0,0,0,.72);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:14px;
+      font-weight:900;
+      display:none;
+      text-align:center;
+      min-width:240px;
+    }
+    .toast.show{display:block}
+    .footerTip{
+      position:absolute;
+      left:18px; bottom:18px;
+      font-size:12px;
+      color:rgba(255,255,255,.6);
+      user-select:none;
+      background:rgba(0,0,0,.18);
+      border:1px solid rgba(255,255,255,.10);
+      padding:8px 10px;
+      border-radius:999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="board" id="board">
+    <div class="topbar">
+      <button class="iconBtn" id="backBtn" title="重开">⟲</button>
+      <div class="score" id="score">100</div>
+      <button class="iconBtn" id="gearBtn" title="设置">⚙</button>
+    </div>
+
+    <div class="main">
+      <div class="left">
+        <div class="playerRow">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="avatar" title="你">🙂</div>
+            <div>
+              <div class="name">你</div>
+              <div class="pill" id="turnPill">回合：你先</div>
+            </div>
+          </div>
+          <div class="badge" id="myDiceCount">5</div>
+        </div>
+        <div class="diceStrip" id="myDice"></div>
+
+        <div style="height:12px"></div>
+
+        <div class="playerRow">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="avatar" title="电脑">🤖</div>
+            <div>
+              <div class="name">电脑</div>
+              <div class="pill" id="aiStatePill">观察中</div>
+            </div>
+          </div>
+          <div class="badge" id="aiDiceCount">5</div>
+        </div>
+        <div class="diceStrip" id="aiDice"></div>
+      </div>
+
+      <div class="mid">
+        <div class="cup" aria-label="骰盅"></div>
+
+        <div class="bidBox">
+          <div class="bidText" id="bidText">—</div>
+          <p class="bidSub" id="bidSub">
+            规则：1点为万能（对 2~6 有效）；叫 1 点时只算 1 点。<br/>
+            叫点必须比上一次更大（数量↑ 或 同数量点数↑）。点击「开」质疑对方。
+          </p>
+        </div>
+
+        <div class="log" id="log"></div>
+      </div>
+
+      <div class="right">
+        <div class="selectBar">
+          <div class="selLeft">
+            <div class="selTitle">你的叫点</div>
+            <div class="selValue" id="selValue">数量：0　点数：0</div>
+            <div class="hint" id="selHint">先点数量(1-9/0=10)，再点点数(↑=1, ⚡=2~6)</div>
+          </div>
+        </div>
+
+        <div class="pad" id="numPad" aria-label="数量键盘">
+          <!-- 0..9 -->
+        </div>
+
+        <div class="actions" aria-label="点数选择">
+          <button class="act" data-face="1">↑ 1</button>
+          <button class="act" data-face="2">⚡ 2</button>
+          <button class="act" data-face="3">⚡ 3</button>
+          <button class="act" data-face="4">⚡ 4</button>
+          <button class="act" data-face="5">⚡ 5</button>
+          <button class="act" data-face="6">⚡ 6</button>
+        </div>
+
+        <div class="row2">
+          <button class="bigBtn bid" id="bidBtn">叫（加注）</button>
+          <button class="bigBtn call" id="callBtn">开（质疑）</button>
+        </div>
+
+        <div class="actions">
+          <button class="act" id="undoBtn">撤</button>
+          <button class="act" id="clearBtn">清</button>
+          <button class="act danger" id="revealBtn" title="仅用于演示/调试">偷看</button>
+        </div>
+
+        <div class="settings" id="settings">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="font-weight:900;">设置</div>
+            <button class="iconBtn" id="closeSettings" title="关闭">✕</button>
+          </div>
+
+          <label><input type="checkbox" id="wildOnes" checked /> 1点为万能（推荐）</label>
+          <label><input type="range" id="aiAggro" min="10" max="90" value="45" /> 电脑质疑阈值：<span id="aiAggroVal">45</span>%</label>
+          <label><input type="checkbox" id="autoRoll" checked /> 自动下一局掷骰</label>
+
+          <div class="hint">提示：质疑阈值越高，电脑越“爱开”。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="footerTip">本地运行：保存为 dahuashai.html → 双击打开即可</div>
+  </div>
+
+<script>
+(() => {
+  // ---------- helpers ----------
+  const $ = (sel) => document.querySelector(sel);
+  const logEl = $("#log");
+  const toastEl = $("#toast");
+
+  function log(msg, cls="sys"){
+    const p = document.createElement("p");
+    p.className = cls;
+    p.textContent = msg;
+    logEl.appendChild(p);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function toast(msg, ms=1200){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    setTimeout(()=>toastEl.classList.remove("show"), ms);
+  }
+  function rndInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+  const dieChar = (v) => ["","⚀","⚁","⚂","⚃","⚄","⚅"][v];
+
+  // binomial CDF tail: P(X >= k), X~Bin(n,p)
+  function binomTail(n, p, k){
+    if(k<=0) return 1;
+    if(k>n) return 0;
+    // compute via iterative terms for stability (n small here)
+    let prob = 0;
+    for(let x=k; x<=n; x++){
+      prob += binomPMF(n,p,x);
+    }
+    return Math.max(0, Math.min(1, prob));
+  }
+  function binomPMF(n,p,x){
+    // n choose x * p^x * (1-p)^(n-x)
+    const c = nCk(n,x);
+    return c * Math.pow(p,x) * Math.pow(1-p,n-x);
+  }
+  function nCk(n,k){
+    if(k<0||k>n) return 0;
+    k = Math.min(k, n-k);
+    let res = 1;
+    for(let i=1;i<=k;i++){
+      res = res * (n - k + i) / i;
+    }
+    return res;
+  }
+
+  // ---------- game state ----------
+  const state = {
+    myDiceLeft: 5,
+    aiDiceLeft: 5,
+    myDice: [],
+    aiDice: [],
+    currentBid: null,   // {qty, face, by: "me"|"ai"}
+    turn: "me",         // who acts now
+    selecting: { qty: 0, face: 0 },
+    lastInput: null,
+    round: 1,
+    wildOnes: true,
+    aiCallThreshold: 0.45, // probability below which AI calls
+    autoRoll: true,
+    score: 100
+  };
+
+  // ---------- UI build ----------
+  const numPad = $("#numPad");
+  // Like the screenshot keypad: 0..9; we map 0 => 10
+  const nums = [0,1,2,3,4,5,6,7,8,9];
+  nums.forEach(n=>{
+    const b = document.createElement("button");
+    b.className = "key";
+    b.textContent = String(n);
+    b.addEventListener("click", ()=>onQtyKey(n));
+    numPad.appendChild(b);
+  });
+
+  const faceBtns = Array.from(document.querySelectorAll(".act[data-face]"));
+  faceBtns.forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const f = Number(btn.dataset.face);
+      onFaceKey(f);
+    });
+  });
+
+  $("#undoBtn").addEventListener("click", undo);
+  $("#clearBtn").addEventListener("click", clearSelect);
+  $("#bidBtn").addEventListener("click", playerBid);
+  $("#callBtn").addEventListener("click", playerCall);
+  $("#revealBtn").addEventListener("click", ()=> {
+    // debug peek
+    toast(`你：${state.myDice.join("")}  电脑：${state.aiDice.join("")}`, 1600);
+  });
+
+  $("#backBtn").addEventListener("click", resetGame);
+
+  $("#gearBtn").addEventListener("click", ()=> $("#settings").classList.add("show"));
+  $("#closeSettings").addEventListener("click", ()=> $("#settings").classList.remove("show"));
+
+  $("#wildOnes").addEventListener("change", (e)=>{
+    state.wildOnes = e.target.checked;
+    log(`设置：1点万能 = ${state.wildOnes ? "开" : "关"}`, "sys");
+    renderBidSub();
+  });
+
+  $("#aiAggro").addEventListener("input", (e)=>{
+    const v = Number(e.target.value);
+    $("#aiAggroVal").textContent = v;
+    state.aiCallThreshold = v/100;
+  });
+
+  $("#autoRoll").addEventListener("change", (e)=>{
+    state.autoRoll = e.target.checked;
+  });
+
+  function renderBidSub(){
+    $("#bidSub").innerHTML =
+      `规则：${state.wildOnes ? "1点为万能（对 2~6 有效）；叫 1 点时只算 1 点。" : "1点不万能；按点数本身计数。"}<br/>` +
+      `叫点必须比上一次更大（数量↑ 或 同数量点数↑）。点击「开」质疑对方。`;
+  }
+
+  // ---------- rendering ----------
+  function render(){
+    $("#myDiceCount").textContent = state.myDiceLeft;
+    $("#aiDiceCount").textContent = state.aiDiceLeft;
+
+    renderDiceStrip("#myDice", state.myDice, false);
+    renderDiceStrip("#aiDice", state.aiDice, true);
+
+    $("#turnPill").textContent = `回合：${state.turn === "me" ? "你" : "电脑"}`;
+    $("#aiStatePill").textContent = state.turn === "ai" ? "思考中…" : "观察中";
+
+    const b = state.currentBid;
+    $("#bidText").textContent = b ? `${b.qty}↑${b.face}` : "—";
+
+    $("#selValue").textContent = `数量：${state.selecting.qty}　点数：${state.selecting.face}`;
+    // buttons enable/disable
+    $("#bidBtn").disabled = !(state.turn==="me" && canBidWithSelection());
+    $("#callBtn").disabled = !(state.turn==="me" && state.currentBid);
+  }
+
+  function renderDiceStrip(sel, diceArr, hidden){
+    const el = $(sel);
+    el.innerHTML = "";
+    for(const v of diceArr){
+      const d = document.createElement("div");
+      d.className = "die" + (hidden ? " hidden" : "");
+      d.textContent = hidden ? "?" : dieChar(v);
+      el.appendChild(d);
+    }
+    // pad empty slots to show remaining dice count nicely
+    const left = hidden ? state.aiDiceLeft : state.myDiceLeft;
+    for(let i=diceArr.length; i<left; i++){
+      const d = document.createElement("div");
+      d.className = "die" + (hidden ? " hidden" : "");
+      d.textContent = hidden ? "?" : "·";
+      el.appendChild(d);
+    }
+  }
+
+  // ---------- input ----------
+  function onQtyKey(n){
+    if(state.turn!=="me") return;
+    state.lastInput = { ...state.selecting };
+    state.selecting.qty = (n===0 ? 10 : n);
+    render();
+  }
+  function onFaceKey(f){
+    if(state.turn!=="me") return;
+    state.lastInput = { ...state.selecting };
+    state.selecting.face = f;
+    render();
+  }
+  function undo(){
+    if(!state.lastInput) return;
+    state.selecting = state.lastInput;
+    state.lastInput = null;
+    render();
+  }
+  function clearSelect(){
+    state.lastInput = { ...state.selecting };
+    state.selecting = { qty:0, face:0 };
+    render();
+  }
+
+  function canBidWithSelection(){
+    const {qty, face} = state.selecting;
+    if(qty<=0 || face<=0) return false;
+    return isBidHigher({qty, face}, state.currentBid);
+  }
+
+  function isBidHigher(newBid, oldBid){
+    if(!oldBid) return true;
+    if(newBid.qty > oldBid.qty) return true;
+    if(newBid.qty === oldBid.qty && newBid.face > oldBid.face) return true;
+    return false;
+  }
+
+  // ---------- dice + counting ----------
+  function rollDice(count){
+    const arr = [];
+    for(let i=0;i<count;i++) arr.push(rndInt(1,6));
+    return arr;
+  }
+
+  function countForBid(bid, myDice, otherDice){
+    const all = myDice.concat(otherDice);
+    const qty = bid.qty;
+    const face = bid.face;
+
+    let cnt = 0;
+    if(face === 1){
+      // ones-only
+      for(const v of all) if(v===1) cnt++;
+    }else{
+      if(state.wildOnes){
+        for(const v of all) if(v===face || v===1) cnt++;
+      }else{
+        for(const v of all) if(v===face) cnt++;
+      }
+    }
+    return {cnt, ok: cnt>=qty};
+  }
+
+  // Probability that a bid is true given AI dice and unknown opponent dice count.
+  function probBidTrueForAI(qty, face, aiDice, oppDiceCount){
+    let known = 0;
+    if(face === 1){
+      for(const v of aiDice) if(v===1) known++;
+      const need = Math.max(0, qty - known);
+      const p = 1/6;
+      return binomTail(oppDiceCount, p, need);
+    }else{
+      for(const v of aiDice){
+        if(state.wildOnes){
+          if(v===face || v===1) known++;
+        }else{
+          if(v===face) known++;
+        }
+      }
+      const need = Math.max(0, qty - known);
+      const p = state.wildOnes ? (2/6) : (1/6);
+      return binomTail(oppDiceCount, p, need);
+    }
+  }
+
+  // ---------- turns ----------
+  function playerBid(){
+    if(state.turn!=="me") return;
+    if(!canBidWithSelection()){
+      toast("叫点不合法（必须更大）");
+      return;
+    }
+    const bid = { qty: state.selecting.qty, face: state.selecting.face, by:"me" };
+    state.currentBid = bid;
+    log(`你叫：${bid.qty} 个 ${bid.face} 点`, "me");
+    clearSelect();
+    state.turn = "ai";
+    render();
+    setTimeout(aiAct, 550);
+  }
+
+  function playerCall(){
+    if(state.turn!=="me" || !state.currentBid) return;
+    resolveCall("me");
+  }
+
+  function aiAct(){
+    if(state.turn!=="ai") return;
+
+    // If no bid yet, AI starts with a reasonable one.
+    if(!state.currentBid){
+      const first = aiOpeningBid();
+      state.currentBid = {...first, by:"ai"};
+      log(`电脑叫：${first.qty} 个 ${first.face} 点`, "ai");
+      state.turn = "me";
+      render();
+      return;
+    }
+
+    const b = state.currentBid;
+    const pTrue = probBidTrueForAI(b.qty, b.face, state.aiDice, state.myDiceLeft);
+
+    const threshold = state.aiCallThreshold; // call if bid seems unlikely
+    // add a bit of randomness
+    const jitter = (Math.random()*0.10 - 0.05);
+    const willCall = (pTrue + jitter) < threshold;
+
+    if(willCall){
+      log(`电脑选择：开！（它估计成功率≈${Math.round(pTrue*100)}%）`, "ai");
+      resolveCall("ai");
+      return;
+    }
+
+    // Otherwise raise
+    const raise = aiChooseRaise();
+    if(!raise){
+      // fallback: call
+      log(`电脑犹豫后选择：开！`, "ai");
+      resolveCall("ai");
+      return;
+    }
+    state.currentBid = {...raise, by:"ai"};
+    log(`电脑加注：${raise.qty} 个 ${raise.face} 点`, "ai");
+    state.turn = "me";
+    render();
+  }
+
+  function aiOpeningBid(){
+    // pick a face based on its dice (including wild ones if enabled)
+    const counts = Array(7).fill(0);
+    for(const v of state.aiDice) counts[v]++;
+    // score each face
+    let bestFace = 2, bestScore = -1;
+    for(let f=2; f<=6; f++){
+      let score = counts[f] + (state.wildOnes ? counts[1]*0.8 : 0);
+      if(score > bestScore){ bestScore = score; bestFace = f; }
+    }
+    // conservative qty around 2-3
+    const qty = Math.max(1, Math.min(3, Math.round(bestScore)));
+    return {qty, face: bestFace};
+  }
+
+  function aiChooseRaise(){
+    const cur = state.currentBid;
+    // generate candidate raises (next few legal bids)
+    const candidates = [];
+    for(let qty=cur.qty; qty<=cur.qty+2; qty++){
+      for(let face=1; face<=6; face++){
+        const nb = {qty, face};
+        if(isBidHigher(nb, cur)) candidates.push(nb);
+      }
+    }
+    // If none, allow qty+3
+    if(candidates.length===0){
+      for(let face=1; face<=6; face++){
+        candidates.push({qty:cur.qty+1, face});
+      }
+    }
+
+    // choose a bid whose truth probability is moderate (bluffy but not insane)
+    // target around 55%
+    let best = null;
+    let bestDist = 1e9;
+
+    for(const c of candidates){
+      const p = probBidTrueForAI(c.qty, c.face, state.aiDice, state.myDiceLeft);
+      // penalize too certain or too unlikely; prefer middle
+      const dist = Math.abs(p - 0.55);
+      // also slight preference for smaller jumps
+      const jump = (c.qty-cur.qty)*0.15 + (c.face-cur.face>0?0.02:0);
+      const score = dist + jump + (Math.random()*0.03);
+      if(score < bestDist){
+        bestDist = score;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  // ---------- resolve ----------
+  function resolveCall(caller){
+    // reveal both dice
+    renderDiceStrip("#myDice", state.myDice, false);
+    renderDiceStrip("#aiDice", state.aiDice, false);
+
+    const bid = state.currentBid;
+    const res = countForBid(bid, state.myDice, state.aiDice);
+
+    const bidder = bid.by; // "me" or "ai"
+    const bidTrue = res.ok;
+
+    log(`摊牌：场上共有 ${res.cnt} 个（按规则计数）「${bid.face}点」`, "sys");
+
+    // If bid is true => caller loses; else bidder loses
+    let loser;
+    if(bidTrue){
+      loser = caller;
+      log(`结果：叫点成立！「开」的人输一颗骰子。`, "sys");
+    }else{
+      loser = bidder;
+      log(`结果：叫点不成立！叫的人输一颗骰子。`, "sys");
+    }
+
+    if(loser==="me") state.myDiceLeft = Math.max(0, state.myDiceLeft - 1);
+    else state.aiDiceLeft = Math.max(0, state.aiDiceLeft - 1);
+
+    // score just for fun
+    state.score = Math.max(0, state.score + (loser==="ai" ? 8 : -6));
+    $("#score").textContent = state.score;
+
+    // next starter: winner starts next round
+    const winner = (loser==="me") ? "ai" : "me";
+    state.turn = winner;
+
+    // check game over
+    if(state.myDiceLeft===0 || state.aiDiceLeft===0){
+      const youWin = state.aiDiceLeft===0;
+      log(youWin ? "🎉 你赢了！电脑没骰子了。" : "💥 你输了！你没骰子了。", youWin ? "sys" : "warn");
+      toast(youWin ? "你赢了！" : "你输了！", 2000);
+      // disable actions
+      state.turn = "none";
+      $("#bidBtn").disabled = true;
+      $("#callBtn").disabled = true;
+      return;
+    }
+
+    // next round
+    setTimeout(()=>nextRound(), 1200);
+  }
+
+  function nextRound(){
+    state.round += 1;
+    state.currentBid = null;
+    state.selecting = {qty:0, face:0};
+    state.lastInput = null;
+
+    // roll new dice for each based on dice left
+    state.myDice = rollDice(state.myDiceLeft);
+    state.aiDice = rollDice(state.aiDiceLeft);
+
+    log(`—— 第 ${state.round} 局开始（${state.turn==="me" ? "你" : "电脑"}先） ——`, "sys");
+
+    render();
+
+    if(state.turn==="ai"){
+      setTimeout(aiAct, 550);
+    }
+  }
+
+  // ---------- start/reset ----------
+  function startGame(){
+    logEl.innerHTML = "";
+    state.myDiceLeft = 5;
+    state.aiDiceLeft = 5;
+    state.round = 1;
+    state.currentBid = null;
+    state.selecting = {qty:0, face:0};
+    state.lastInput = null;
+    state.turn = "me";
+    state.score = 100;
+    $("#score").textContent = state.score;
+
+    state.myDice = rollDice(state.myDiceLeft);
+    state.aiDice = rollDice(state.aiDiceLeft);
+
+    renderBidSub();
+    log("欢迎来到大话骰！你先叫点（数量→点数），或等电脑先叫也可以（你先更刺激😄）。", "sys");
+    log("提示：0 表示数量 10。", "sys");
+    render();
+  }
+
+  function resetGame(){
+    // keep settings
+    state.wildOnes = $("#wildOnes").checked;
+    state.aiCallThreshold = Number($("#aiAggro").value)/100;
+    state.autoRoll = $("#autoRoll").checked;
+    startGame();
+  }
+
+  // init
+  startGame();
+})();
+</script>
+</body>
+</html>

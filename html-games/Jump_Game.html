@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Platformer Jump Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1e1e2f;
+            font-family: Arial, sans-serif;
+            color: #f0f0f0;
+        }
+        #gameContainer {
+            text-align: center;
+        }
+        canvas {
+            background: #222;
+            border: 2px solid #555;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto 10px auto;
+        }
+        #info {
+            font-size: 14px;
+            color: #ccc;
+        }
+    </style>
+</head>
+<body>
+<div id="gameContainer">
+    <canvas id="gameCanvas" width="800" height="300"></canvas>
+    <div id="info">
+        Jump with <strong>Space</strong> or <strong>↑</strong>.  
+        After game over, press <strong>Enter</strong> or click the game to restart.
+    </div>
+</div>
+
+<script>
+(function() {
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const groundY = 250;        // y-position of the ground
+    const gravity = 2000;       // pixels/s²
+    const jumpStrength = -750;  // initial jump velocity (pixels/s, negative = up)
+    const obstacleSpeed = 350;  // pixels/s
+    const obstacleMinGap = 800; // minimum distance between obstacles
+    const obstacleMaxGap = 1400;// maximum distance between obstacles
+
+    let player;
+    let obstacles;
+    let lastTime = 0;
+    let timeSinceLastObstacle = 0;
+    let nextObstacleDistance = obstacleMinGap;
+    let score = 0;
+    let gameOver = false;
+    let started = false;
+
+    function resetGame() {
+        player = {
+            x: 100,
+            y: groundY - 50,
+            width: 40,
+            height: 50,
+            vy: 0,
+            onGround: true
+        };
+        obstacles = [];
+        lastTime = performance.now();
+        timeSinceLastObstacle = 0;
+        nextObstacleDistance = randomRange(obstacleMinGap, obstacleMaxGap);
+        score = 0;
+        gameOver = false;
+        started = false;
+    }
+
+    function randomRange(min, max) {
+        return Math.random() * (max - min) + min;
+    }
+
+    function spawnObstacle() {
+        const height = randomRange(40, 70);
+        obstacles.push({
+            x: canvas.width + 20,
+            y: groundY - height,
+            width: randomRange(25, 45),
+            height: height,
+            passed: false
+        });
+    }
+
+    function jump() {
+        if (gameOver) return;
+        if (player.onGround) {
+            player.vy = jumpStrength;
+            player.onGround = false;
+            started = true;
+        }
+    }
+
+    function update(deltaTime) {
+        if (gameOver || !started) return;
+
+        const dt = deltaTime / 1000;
+
+        // Update player physics
+        player.vy += gravity * dt;
+        player.y += player.vy * dt;
+
+        // Ground collision
+        if (player.y + player.height >= groundY) {
+            player.y = groundY - player.height;
+            player.vy = 0;
+            player.onGround = true;
+        }
+
+        // Update obstacles
+        const distanceThisFrame = obstacleSpeed * dt;
+        timeSinceLastObstacle += distanceThisFrame;
+
+        if (timeSinceLastObstacle >= nextObstacleDistance) {
+            spawnObstacle();
+            timeSinceLastObstacle = 0;
+            nextObstacleDistance = randomRange(obstacleMinGap, obstacleMaxGap);
+        }
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i];
+            obs.x -= distanceThisFrame;
+
+            // Passed obstacle -> increase score
+            if (!obs.passed && obs.x + obs.width < player.x) {
+                obs.passed = true;
+                score++;
+            }
+
+            // Remove off-screen obstacles
+            if (obs.x + obs.width < 0) {
+                obstacles.splice(i, 1);
+            }
+        }
+
+        // Collision detection
+        for (const obs of obstacles) {
+            if (rectIntersect(player, obs)) {
+                gameOver = true;
+                started = false;
+                break;
+            }
+        }
+    }
+
+    function rectIntersect(a, b) {
+        return !(
+            a.x + a.width < b.x ||
+            a.x > b.x + b.width ||
+            a.y + a.height < b.y ||
+            a.y > b.y + b.height
+        );
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Background
+        ctx.fillStyle = "#202036";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Ground
+        ctx.fillStyle = "#3b3b3b";
+        ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+        // Player
+        ctx.fillStyle = "#4caf50";
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+
+        // Obstacles
+        ctx.fillStyle = "#e53935";
+        for (const obs of obstacles) {
+            ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+        }
+
+        // Score
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "20px Arial";
+        ctx.fillText("Score: " + score, 20, 30);
+
+        if (!started && !gameOver) {
+            ctx.font = "18px Arial";
+            ctx.fillText("Press Space or ↑ to start & jump", 220, 80);
+        }
+
+        if (gameOver) {
+            ctx.fillStyle = "rgba(0,0,0,0.5)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "36px Arial";
+            ctx.fillText("Game Over", canvas.width / 2 - 90, canvas.height / 2 - 10);
+
+            ctx.font = "20px Arial";
+            ctx.fillText("Final Score: " + score, canvas.width / 2 - 70, canvas.height / 2 + 25);
+            ctx.fillText("Press Enter or Click to Restart", canvas.width / 2 - 145, canvas.height / 2 + 55);
+        }
+    }
+
+    function gameLoop(timestamp) {
+        const deltaTime = timestamp - lastTime;
+        lastTime = timestamp;
+
+        update(deltaTime);
+        draw();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    // Input handling
+    window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.code === "ArrowUp") {
+            e.preventDefault();
+            if (gameOver) return;
+            jump();
+        } else if (e.code === "Enter") {
+            if (gameOver) {
+                resetGame();
+            }
+        }
+    });
+
+    canvas.addEventListener("click", () => {
+        if (gameOver) {
+            resetGame();
+        } else {
+            jump();
+        }
+    });
+
+    // Start
+    resetGame();
+    requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>

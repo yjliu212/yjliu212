@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Number Inhibition Challenge</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f5f5f5;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin-top: 25px;
+    }
+
+    p {
+      margin-bottom: 10px;
+    }
+
+    #gameArea {
+      height: 65vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 25px;
+    }
+
+    .number {
+      font-weight: 900;
+      color: black;
+      line-height: 1;
+      user-select: none;
+    }
+
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #status {
+      margin-top: 15px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Number Inhibition Challenge</h1>
+
+  <p>
+    Ignore the visual size.<br>
+    Read the numbers OUT LOUD from the largest number value to the smallest.
+  </p>
+
+  <div id="gameArea"></div>
+
+  <button onclick="startGame()">Start</button>
+  <button onclick="stopGame()">Stop</button>
+
+  <div id="status">Click Start</div>
+
+  <script>
+
+    let timer = null;
+    let round = 0;
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function generateRound() {
+
+      const gameArea = document.getElementById("gameArea");
+
+      gameArea.innerHTML = "";
+
+      round++;
+
+      // Random unique digits
+      const numbers = shuffle([1,2,3,4,5,6,7,8,9]).slice(0,4);
+
+      // constant visual sizes (deliberately misleading)
+      const sizes = [150, 110, 70, 40];
+
+      const items = [];
+
+      for (let i = 0; i < 4; i++) {
+
+        items.push({
+          value: numbers[i],
+          size: sizes[i]
+        });
+
+      }
+
+      // Display numbers
+      items.forEach(item => {
+
+        const span = document.createElement("span");
+
+        span.className = "number";
+        span.textContent = item.value;
+        span.style.fontSize = item.size + "px";
+
+        gameArea.appendChild(span);
+
+      });
+
+      // Correct answer (by numeric value, NOT size)
+      const answer = [...items]
+        .sort((a,b) => b.value - a.value)
+        .map(item => item.value)
+        .join(" → ");
+
+      document.getElementById("status").textContent =
+        "Round " + round + " | Correct order: " + answer;
+
+    }
+
+    function startGame() {
+
+      stopGame();
+
+      round = 0;
+
+      generateRound();
+
+      timer = setInterval(generateRound, 2000);
+
+    }
+
+    function stopGame() {
+
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+
+      document.getElementById("status").textContent = "Stopped";
+
+    }
+
+  </script>
+
+</body>
+</html>
