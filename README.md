@@ -28,7 +28,7 @@ I am a seasoned geoscientist with over 15 years of experience in rock physics, q
 
 - **[常玩游戏](https://yjliu212.github.io/yjliu212/games/):** A simple personal page for quickly opening six favorite retro games.
 
-- **[My HTML Games & Tools](https://yjliu212.github.io/yjliu212/html-games/):** A collection of 12 single-file web games and small tools.
+- **[My HTML Games & Tools](https://yjliu212.github.io/yjliu212/html-games/):** A collection of 13 single-file web games and small tools.
 
 ## Connect with Me
 
