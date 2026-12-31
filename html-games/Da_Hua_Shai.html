@@ -144,7 +144,22 @@
     @keyframes heartUp{0%{opacity:0; transform:translate(-50%,10px) scale(.7)}15%{opacity:1; transform:translate(-50%,-6px) scale(1.08)}70%{opacity:1; transform:translate(-50%,-18px) scale(1)}100%{opacity:0; transform:translate(-50%,-30px) scale(.95)}}
 
     .pinfo{grid-area:info; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px}
-    .pname{display:flex; align-items:baseline; gap:6px; min-width:0}
+    .pname{display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; min-width:0}
+    /* 主页面「换角色」按钮：小胶囊，醒目但不抢眼 */
+    .swapBtn{
+      height:30px; padding:0 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.32);
+      background:rgba(0,0,0,.26);
+      color:var(--white);
+      font-size:12px; font-weight:800; line-height:1;
+      cursor:pointer; white-space:nowrap; user-select:none;
+      display:inline-flex; align-items:center; gap:4px;
+      position:relative;
+    }
+    .swapBtn::before{content:""; position:absolute; inset:-5px -2px}  /* 扩大触控范围到约 38px 高（只占名字行与好感行之间的空隙），不改变视觉大小 */
+    .swapBtn .ic{font-size:13px}
+    .swapBtn:hover, .swapBtn:focus-visible{background:rgba(0,0,0,.42); border-color:var(--opp)}
     .pname b{font-size:16px; letter-spacing:.5px; white-space:nowrap}
     .ptype{font-size:11px; padding:1px 7px; border-radius:999px; background:var(--opp); color:#fff; font-weight:800; white-space:nowrap}
     .aff{display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#fecdd3; white-space:nowrap; cursor:help}
@@ -240,7 +255,34 @@
       border:1px solid rgba(255,255,255,.10);
       text-align:center;
     }
-    .bidHead{display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted)}
+    .bidHead{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; font-size:12px; color:var(--muted)}
+    .bidHead > #roundLbl{grid-column:1; justify-self:start; white-space:nowrap}
+    .bidHead > .artMini{grid-column:2}
+    .bidHead > .turnLbl{grid-column:3; justify-self:end; white-space:nowrap}
+
+    /* ---------- 艺术字标题「大话骰」（纯 CSS：金色渐变 + 描边 + 投影；字体回退楷体） ---------- */
+    .artText{                                          /* 底层：深色厚描边（外描边） */
+      position:relative; display:inline-block;
+      font-family:'STKaiti','KaiTi','楷体',serif;
+      font-weight:700; line-height:1; letter-spacing:.08em;
+      white-space:nowrap; user-select:none; pointer-events:none;
+      color:#3a1f05;
+      -webkit-text-stroke:.14em #3a1f05;
+      filter:drop-shadow(0 3px 0 rgba(40,16,0,.5)) drop-shadow(0 6px 8px rgba(0,0,0,.45));
+    }
+    .artText::after{                                   /* 上层：金色渐变字 + 细描边 + 顶部高光 */
+      content:attr(data-text);
+      position:absolute; inset:0; padding:inherit;
+      color:#f6c453;                                   /* 不支持 background-clip:text 时的纯金色 */
+      background:linear-gradient(180deg, #fffbe6 0%, #fde68a 22%, #f5b83d 50%, #b8740f 70%, #f3c96b 86%, #fff1c2 100%);
+      -webkit-background-clip:text; background-clip:text;
+      -webkit-text-fill-color:transparent;
+      -webkit-text-stroke:1px #7a3e0a;
+    }
+    .artMini{font-size:20px; line-height:18px; margin:-1px 0; -webkit-text-stroke-width:4px;
+      filter:drop-shadow(0 1px 0 rgba(40,16,0,.5)) drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+    .artMini::after{-webkit-text-stroke-width:.6px}
+    .artTitle{display:none; order:2}   /* 在对手区(1)和玩家区(3)之间 */
     .turnLbl{font-weight:800; color:#fef08a}
     .turnLbl.ai{color:#93c5fd}
     .bidMain{display:flex; align-items:center; justify-content:center; gap:8px; margin:2px 0; min-height:36px}
@@ -523,6 +565,24 @@
       .diceStrip .die{--d:50px}
       .badge{width:44px; height:44px; font-size:20px}
       .badgeWrap small{display:block}
+      /* 左栏中间的空白：对手骰子下方、玩家区域上方 → 艺术字标题，按可用高度自动缩放 */
+      .artTitle{
+        display:flex; flex:1 1 0; min-height:0; overflow:hidden;
+        align-items:center; justify-content:center;
+        container-type:size;
+      }
+      .artRow{display:flex; align-items:center; justify-content:center; gap:14px; width:100%;
+        font-size:clamp(40px, 9vh, 96px)}                /* 不支持容器查询时的回退 */
+      .artRow::before, .artRow::after{                   /* 两侧金色细线点缀 */
+        content:""; flex:0 1 56px; height:2px; border-radius:2px;
+        background:linear-gradient(90deg, rgba(253,230,138,0), rgba(253,230,138,.8));
+      }
+      .artRow::after{background:linear-gradient(270deg, rgba(253,230,138,0), rgba(253,230,138,.8))}
+      .artRow{font-size:min(56cqh, 21cqw, 104px)}
+      .artBig{padding:.06em .04em .1em .12em}
+      .artBig::after{-webkit-text-stroke-width:1.5px}
+      @container (max-height:46px){ .artRow{display:none} }
+      .artMini{display:none}
       .meBlock{margin-top:auto; grid-template-columns:64px minmax(0,1fr) auto; grid-template-areas:"av info badge" "dice dice dice"; row-gap:10px}
       .meBlock .avWrap{display:block; width:64px; height:64px}
       .meBlock .pinfo b{font-size:18px}
@@ -578,8 +638,10 @@
     @media (max-width:599px) and (max-height:800px){
       .topBtn, .scoreBox{height:36px; min-height:36px}
       .scoreBox b{font-size:19px}
-      .bubble{min-height:34px; font-size:12px; padding:4px 9px}
+      .bubble{min-height:30px; font-size:12px; padding:4px 9px}
       .meBlock .die, .meBlock .diceStrip{--d:34px}
+      .swapBtn{height:28px; padding:0 8px}
+      .swapBtn::before{inset:-5px -2px}
       .bidBox{padding:4px 8px 6px}
       .bidMain{min-height:30px}
       .bidText{font-size:22px}
@@ -616,7 +678,7 @@
             <span class="heartPop" id="heartPop"></span>
           </div>
           <div class="pinfo">
-            <div class="pname"><b id="oppName">对手</b><span class="ptype" id="oppType"></span></div>
+            <div class="pname"><b id="oppName">对手</b><span class="ptype" id="oppType"></span><button class="swapBtn" id="swapBtn" type="button" title="换一位角色陪你玩" aria-label="换角色"><span class="ic">⇄</span>换角色</button></div>
             <span class="aff" id="affBox" title="好感度：你每赢一轮 +2，赢下整场 +10，输掉整场也有 +3 陪伴奖励。保存在本机。"><span id="affLv">💗 Lv.1</span><span class="affBar"><i id="affFill"></i></span><span class="affName" id="affName"></span></span>
             <span class="pill" id="aiStatePill">观察中</span>
           </div>
@@ -624,6 +686,8 @@
           <div class="bubble" id="bubble" aria-live="polite"><span id="bubbleText"></span></div>
           <div class="diceStrip" id="aiDice"></div>
         </div>
+
+        <div class="artTitle" id="artTitle" role="img" aria-label="大话骰"><span class="artRow" aria-hidden="true"><span class="artText artBig" data-text="大话骰">大话骰</span></span></div>
 
         <div class="pblock meBlock" id="meBlock">
           <div class="avWrap"><div class="avatar" title="你">🙂</div></div>
@@ -639,7 +703,7 @@
       <div class="mid">
         <div class="cup" aria-hidden="true"></div>
         <div class="bidBox">
-          <div class="bidHead"><span id="roundLbl">第 1 轮</span><span class="turnLbl" id="turnLbl">轮到你叫</span></div>
+          <div class="bidHead"><span id="roundLbl">第 1 轮</span><span class="artText artMini" aria-hidden="true" data-text="大话骰">大话骰</span><span class="turnLbl" id="turnLbl">轮到你叫</span></div>
           <div class="bidMain"><span class="bidWho" id="bidWho"></span><span class="bidText none" id="bidText">还没有人叫</span></div>
           <div class="tableInfo" id="tableInfo">场上共 <b>10</b> 颗骰子</div>
         </div>
@@ -689,11 +753,12 @@
   <!-- 对手选择 -->
   <div class="modal" id="selectModal" role="dialog" aria-modal="true" aria-labelledby="selTitleH">
     <div class="sheet selectSheet">
-      <button class="topBtn sheetClose" id="selectClose" title="关闭" hidden>✕</button>
-      <h2 id="selTitleH">选择你的对手</h2>
+      <button class="topBtn sheetClose" id="selectClose" title="关闭（不换）" aria-label="关闭">✕</button>
+      <h2 id="selTitleH">换角色</h2>
       <p>四位小姐姐陪你玩大话骰。赢一轮她会夸你、好感 +2💗；赢下整场，她要接受一个可爱的小惩罚～</p>
-      <p class="sub" id="selNote" style="font-size:12px;color:var(--muted);margin:0" hidden>选择后会重新开始一场。</p>
+      <p class="sub" id="selNote" style="font-size:12px;color:var(--muted);margin:0"></p>
       <div class="charGrid" id="charGrid"></div>
+      <div class="btnRow"><button class="bigBtn ghost" id="selectCancel">取消，不换</button></div>
     </div>
   </div>
 
@@ -709,7 +774,7 @@
         <li>每轮重新摇骰，<b>本轮赢家先叫下一轮</b>。谁的骰子先输光，谁输掉整场。</li>
         <li>顶部<b>积分</b>只是记分：对手输一颗 +8，你输一颗 −6，每场从 100 开始。</li>
       </ol>
-      <div class="btnRow"><button class="bigBtn primary" id="rulesOk">知道了，开始</button></div>
+      <div class="btnRow"><button class="bigBtn primary" id="rulesOk">知道了</button></div>
     </div>
   </div>
 
@@ -728,7 +793,6 @@
         <div class="sub">数值越高，对手越容易「开」你的叫点。默认 45%。</div>
       </div>
       <div class="btnRow">
-        <button class="bigBtn ghost" id="changeOppBtn">👭 更换对手</button>
         <button class="bigBtn ghost" id="rulesAgainBtn">📖 规则说明</button>
       </div>
       <div class="btnRow"><button class="bigBtn primary" id="settingsDone">完成</button></div>
@@ -743,6 +807,18 @@
       <div class="btnRow">
         <button class="bigBtn ghost" id="confirmCancel">取消</button>
         <button class="bigBtn call" id="confirmOk">重开</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 对局中换角色确认 -->
+  <div class="modal" id="swapConfirmModal" role="dialog" aria-modal="true" aria-labelledby="swH">
+    <div class="sheet" style="max-width:380px">
+      <h2 id="swH">换成<span id="swName"></span>？</h2>
+      <p>这一场已经开始了，<b>换角色会重新开始一场</b>：双方重新拿 5 颗骰子，积分回到 100。好感和战绩会保留。</p>
+      <div class="btnRow">
+        <button class="bigBtn ghost" id="swapCancel">取消，继续这一场</button>
+        <button class="bigBtn call" id="swapOk">换角色并重开</button>
       </div>
     </div>
   </div>
@@ -765,7 +841,7 @@
       </div>
       <div class="btnRow">
         <button class="bigBtn primary" id="againBtn">再来一局</button>
-        <button class="bigBtn ghost" id="changeBtn">换对手</button>
+        <button class="bigBtn ghost" id="changeBtn">换角色</button>
       </div>
       <div class="btnRow"><button class="act" id="viewBoardBtn" style="flex:1">看看牌桌</button></div>
     </div>
@@ -1009,7 +1085,8 @@
     wildSetting: save.wild,    // 设置里的值（下一轮生效）
     aiCallThreshold: save.aggro/100, // probability below which AI calls
     score: 100,
-    opp: byId(save.last) ? save.last : null,
+    // 记住上次选的角色；从没选过 / 存储不可用 / 内容无效时默认第一位（夏小柚）
+    opp: (typeof save.last === "string" && byId(save.last)) ? save.last : CHARS[0].id,
     settle: null,
     started: false
   };
@@ -1054,7 +1131,6 @@
   }
 
   $("#backBtn").addEventListener("click", ()=>{
-    if(state.phase === "select") return;
     if(state.phase === "over"){ resetGame(); return; }
     openModal("confirmModal");
   });
@@ -1067,19 +1143,25 @@
   $("#gearBtn").addEventListener("click", ()=> openModal("settingsModal"));
   $("#closeSettings").addEventListener("click", ()=> closeModal("settingsModal"));
   $("#settingsDone").addEventListener("click", ()=> closeModal("settingsModal"));
-  $("#changeOppBtn").addEventListener("click", ()=>{ closeModal("settingsModal"); openSelect(true); });
   $("#rulesAgainBtn").addEventListener("click", ()=>{ closeModal("settingsModal"); openModal("rulesModal"); });
+  $("#swapBtn").addEventListener("click", ()=> openSelect());
   $("#selectClose").addEventListener("click", ()=> closeModal("selectModal"));
+  $("#selectCancel").addEventListener("click", ()=> closeModal("selectModal"));
+  // 点弹层外的暗色背景也等于取消
+  $("#selectModal").addEventListener("click", (e)=>{ if(e.target === e.currentTarget) closeModal("selectModal"); });
+  $("#swapCancel").addEventListener("click", cancelSwap);
+  $("#swapOk").addEventListener("click", ()=>{ const id = pendingSwap; pendingSwap = null; closeModal("swapConfirmModal"); if(id) switchOpp(id); });
   $("#againBtn").addEventListener("click", ()=>{ closeModal("overModal"); resetGame(); });
-  $("#changeBtn").addEventListener("click", ()=>{ closeModal("overModal"); openSelect(true); });
+  $("#changeBtn").addEventListener("click", ()=>{ closeModal("overModal"); openSelect(); });
   $("#viewBoardBtn").addEventListener("click", ()=> closeModal("overModal"));
   $("#penSkip").addEventListener("click", ()=> showPenLines(true));
   document.addEventListener("keydown", (e)=>{
     if(e.key !== "Escape") return;
-    if(isOpen("confirmModal")) closeModal("confirmModal");
+    if(isOpen("swapConfirmModal")) cancelSwap();
+    else if(isOpen("confirmModal")) closeModal("confirmModal");
     else if(isOpen("settingsModal")) closeModal("settingsModal");
     else if(isOpen("rulesModal")) closeRules();
-    else if(isOpen("selectModal") && state.started) closeModal("selectModal");
+    else if(isOpen("selectModal")) closeModal("selectModal");
   });
 
   $("#wildOnes").checked = state.wildSetting;
@@ -1117,38 +1199,64 @@
     if(!save.rulesSeen){ save.rulesSeen = true; persist(); }
   }
 
-  function openSelect(midGame){
+  // 这一场是否已经“开始”：有过叫点、结算或轮次推进（整场已结束不算）
+  function gameInProgress(){
+    if(state.phase === "over") return false;
+    return state.round > 1 || !!state.currentBid || !!state.settle || state.phase === "resolving";
+  }
+
+  function openSelect(){
     const grid = $("#charGrid");
     grid.innerHTML = "";
     for(const c of CHARS){
       const r = charRec(c.id);
       const lv = lvOf(r.aff);
+      const cur = state.opp === c.id;
       const b = document.createElement("button");
-      b.className = "charCard" + (save.last === c.id ? " last" : "");
+      b.className = "charCard" + (cur ? " last" : "");
       b.dataset.id = c.id;
       b.style.setProperty("--cc", c.color);
-      b.setAttribute("aria-label", `选择${c.name}（${c.type}）作为对手`);
+      b.setAttribute("aria-label", cur ? `${c.name}（${c.type}），当前角色` : `换成${c.name}（${c.type}）`);
       b.innerHTML =
         `<img src="${IMG[c.id]}" alt="${c.name}的头像" width="256" height="256" draggable="false">` +
-        (save.last === c.id ? `<span class="lastTag">上次选择</span>` : "") +
+        (cur ? `<span class="lastTag">当前</span>` : "") +
         `<span class="cc"><span class="cn"><b>${c.name}</b><span class="ct">${c.type}</span></span>` +
         `<span class="tg">${c.tagline}</span>` +
         `<span class="rec">💗 Lv.${lv} ${LV_NAMES[lv-1]} · ${r.w} 胜 ${r.l} 负</span></span>`;
       b.addEventListener("click", ()=> chooseOpp(c.id));
       grid.appendChild(b);
     }
-    $("#selectClose").hidden = !state.started;
-    $("#selNote").hidden = !(midGame && state.started);
+    $("#selNote").textContent = gameInProgress()
+      ? "这一场已经开始，换成别人会先确认，确认后重新开始一场；点当前角色或「取消」则什么都不变。"
+      : "点一位就换，直接开始新的一场。下次打开会记住你的选择。";
     openModal("selectModal");
   }
 
+  let pendingSwap = null;
   function chooseOpp(id){
-    state.opp = id;
-    save.last = id; persist();
+    if(!byId(id)) return;
+    if(id === state.opp){ closeModal("selectModal"); return; }   // 选同一位：只关闭弹层
+    if(gameInProgress()){
+      pendingSwap = id;
+      $("#swName").textContent = byId(id).name;
+      openModal("swapConfirmModal");
+      return;
+    }
+    switchOpp(id);
+  }
+  function cancelSwap(){
+    pendingSwap = null;
+    closeModal("swapConfirmModal");
     closeModal("selectModal");
+  }
+  function switchOpp(id){
+    clearTimers();                       // 先清掉未执行的定时器（电脑思考 / 惩罚台词等），避免串轮
+    state.opp = id;
+    save.last = id; persist();           // 记住选择，下次打开直接用
+    ["selectModal","swapConfirmModal"].forEach(closeModal);
     applyOppUI();
     resetGame();
-    if(!save.rulesSeen) openModal("rulesModal");
+    toast(`已换成${byId(id).name}，新的一场开始！`);
   }
 
   function applyOppUI(){
@@ -1245,7 +1353,7 @@
     // 回合状态
     let turnTxt, aiTxt;
     if(state.phase === "resolving"){ turnTxt = "亮牌结算中"; aiTxt = "亮牌中"; }
-    else if(state.phase === "over" || state.phase === "select"){ turnTxt = state.phase === "over" ? "本场已结束" : "选择对手"; aiTxt = "休息中"; }
+    else if(state.phase === "over" || state.phase === "select"){ turnTxt = state.phase === "over" ? "本场已结束" : "选择角色"; aiTxt = "休息中"; }
     else if(state.turn === "me"){ turnTxt = state.currentBid ? "轮到你：加注或开" : "轮到你先叫"; aiTxt = "等你出手"; }
     else { turnTxt = `${c.short}思考中…`; aiTxt = "思考中…"; }
     const tl = $("#turnLbl");
@@ -1818,11 +1926,9 @@
     window.__dhs = { state, isBidHigher, countForBid, probBidTrueForAI, timers, chars: CHARS.map(c=>c.id) };
   }
 
-  // init：先选对手（记住上次选择），首次进入再看规则
+  // init：直接进入主页面开局（默认夏小柚，或上次选的角色）；不自动弹选择界面和规则
   applyOppUI();
-  render();
-  $("#bubbleText").textContent = "选一位对手，就可以开始啦～";
-  openSelect(false);
+  startGame();
 })();
 </script>
 </body>
