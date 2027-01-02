@@ -6,107 +6,112 @@
   <title>大话骰 · 心动对手版</title>
   <style>
     :root{
-      --felt:#0f6a33;
-      --panel:#0b4d26;
-      --card:#0a3f20;
-      --txt:#e5e7eb;
-      --muted:#cbd5e1;
-      --accent:#ef4444;
-      --gold:#f59e0b;
-      --white:#f8fafc;
-      --pink:#f472b6;
-      --opp:#ff7aa2;
+      --felt:#0f6a33; --felt2:#0b4d26; --white:#f8fafc; --muted:#cbd5e1;
+      --opp:#ff7aa2; --gold:#f59e0b;
+      --dOpp:42px; --dMe:48px; --av:84px; --avMe:62px; --badge:34px;
+      --key:52px; --bidFs:44px;
     }
     *{box-sizing:border-box}
+    html,body{margin:0; height:100%}
     html{-webkit-text-size-adjust:100%}
     body{
-      margin:0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC","Microsoft YaHei", Arial, sans-serif;
-      background:#0b1220;
-      color:var(--txt);
-      min-height:100vh;
-      display:flex; justify-content:center; align-items:flex-start;
+      background:#0b1220; color:var(--white); overflow-x:hidden;
+      display:flex; justify-content:center;
     }
-    button{font-family:inherit; -webkit-tap-highlight-color:transparent}
+    button{font-family:inherit; -webkit-tap-highlight-color:transparent; cursor:pointer; user-select:none}
+    button:disabled{cursor:default}
     [hidden]{display:none !important}
 
-    /* ---------- 牌桌（默认：手机竖屏单栏） ---------- */
-    .board{
-      position:relative;
-      width:100%; max-width:560px;
-      min-height:100vh; min-height:100dvh;
-      background: radial-gradient(1200px 700px at 50% 40%, #16934a 0%, var(--felt) 55%, #0b4d26 100%);
-      border:1px solid rgba(255,255,255,.08);
-      display:flex; flex-direction:column;
-      gap:6px;
-      padding:6px 10px 8px;
-    }
-    .topbar{display:flex; align-items:center; gap:6px}
-    .topBtn{
-      height:40px; min-width:40px; padding:0 11px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.18);
-      background:rgba(0,0,0,.28);
-      color:var(--white);
-      font-size:14px; font-weight:700;
-      cursor:pointer;
-      display:inline-flex; align-items:center; justify-content:center; gap:5px;
-      white-space:nowrap; user-select:none;
-    }
-    .topBtn .ic{font-size:17px; line-height:1}
-    .topBtn:hover{background:rgba(0,0,0,.4)}
-    .scoreBox{
-      margin:0 auto;
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
-      min-height:40px; min-width:72px; padding:2px 10px;
-      border-radius:12px;
-      border:1px dashed rgba(255,255,255,.2);
-      background:rgba(0,0,0,.16);
-      color:inherit; cursor:pointer; line-height:1.05;
-    }
-    .scoreBox small{font-size:11px; color:var(--muted)}
-    .scoreBox b{font-size:22px; color:#fcd34d; font-variant-numeric:tabular-nums}
-
-    .main{flex:1 1 auto; display:flex; flex-direction:column; gap:6px}
-    .left{display:contents}
-    .oppBlock{order:1}
-    .mid{order:2}
-    .meBlock{order:3}
-    .right{order:4}
-
-    .pblock, .mid, .right{
-      border-radius:16px;
-      background: rgba(0,0,0,.14);
-      border:1px solid rgba(255,255,255,.10);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
-      padding:8px;
-    }
-
-    /* 对手区：头像 + 名字/类型/好感 + 骰子 + 台词气泡 */
-    .oppBlock{
+    /* ---------- 整体：默认手机竖屏（上：桌面，下：键盘） ---------- */
+    .app{
+      position:relative; width:100%; max-width:560px;
+      height:100vh; height:100dvh;
+      background: radial-gradient(900px 620px at 45% 38%, #16934a 0%, var(--felt) 55%, var(--felt2) 100%);
       display:grid;
-      grid-template-columns:60px minmax(0,1fr) auto;
-      grid-template-areas:"av info badge" "av dice badge" "bub bub bub";
-      column-gap:10px; row-gap:6px;
-      align-items:center;
+      grid-template-columns: minmax(0,1fr);
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas: "top" "table" "pad";
+      padding: max(6px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+      gap:6px; overflow:hidden;
     }
-    .avWrap{grid-area:av; position:relative; width:60px; height:60px; align-self:start}
+
+    /* ---------- 顶栏 ---------- */
+    .top{grid-area:top; display:flex; align-items:center; gap:8px; min-height:42px}
+    .tb{
+      height:42px; min-width:42px; padding:0 10px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.28); color:var(--white);
+      font-size:20px; font-weight:800; line-height:1;
+      display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    }
+    .tb small{font-size:13px}
+    .tb:hover{background:rgba(0,0,0,.42)}
+    .score{margin-left:auto; display:flex; align-items:baseline; gap:5px; padding:4px 12px; border-radius:12px; background:rgba(0,0,0,.22)}
+    .score small{font-size:12px; color:var(--muted)}
+    .score b{font-size:24px; color:#ff3b3b; font-weight:800; font-variant-numeric:tabular-nums; text-shadow:0 1px 0 rgba(0,0,0,.35)}
+
+    /* 艺术字「大话骰」：金色渐变 + 深色描边（纯 CSS） */
+    .artText{
+      position:relative; display:inline-block;
+      font-family:'STKaiti','KaiTi','楷体',serif; font-weight:700; line-height:1; letter-spacing:.08em;
+      font-size:26px; white-space:nowrap; user-select:none; pointer-events:none;
+      color:#3a1f05; -webkit-text-stroke:5px #3a1f05;
+      filter:drop-shadow(0 2px 0 rgba(40,16,0,.5)) drop-shadow(0 4px 6px rgba(0,0,0,.4));
+    }
+    .artText::after{
+      content:attr(data-text); position:absolute; inset:0;
+      color:#f6c453;
+      background:linear-gradient(180deg,#fffbe6 0%,#fde68a 22%,#f5b83d 50%,#b8740f 70%,#f3c96b 86%,#fff1c2 100%);
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+      -webkit-text-stroke:.8px #7a3e0a;
+    }
+
+    /* ---------- 牌桌 ---------- */
+    .table{grid-area:table; display:flex; flex-direction:column; justify-content:space-around; gap:6px; min-height:0; position:relative}
+
+    /* 对手区 */
+    .opp{padding-right:calc(var(--badge)*.35); display:grid; grid-template-columns:1fr auto; grid-template-areas:"meta av" "dice av" "say say"; column-gap:10px; row-gap:4px; align-items:end}
+    .oppMeta{grid-area:meta; display:flex; align-items:center; gap:6px; justify-content:flex-end; flex-wrap:wrap; min-width:0}
+    .oppMeta b{font-size:16px}
+    .aff{font-size:12px; color:#ffd1dc; white-space:nowrap; display:inline-flex; align-items:center; gap:4px}
+    .affBar{width:34px; height:5px; border-radius:3px; background:rgba(0,0,0,.35); overflow:hidden; display:inline-block}
+    .affBar i{display:block; height:100%; width:0; background:linear-gradient(90deg,#f9a8d4,#ec4899)}
+    .swapBtn{
+      height:40px; padding:0 12px; border-radius:999px; font-size:14px; font-weight:800;
+      border:1px solid rgba(255,255,255,.3); background:rgba(0,0,0,.3); color:#fff; white-space:nowrap;
+    }
+    .swapBtn:hover{background:rgba(0,0,0,.45)}
+    .oppDice{grid-area:dice; position:relative; height:calc(var(--dOpp)*1.62); display:flex; align-items:center; justify-content:flex-end}
+    .oppDice .diceStrip{--d:var(--dOpp); visibility:hidden}
+    .oppDice.open .diceStrip{visibility:visible}
+    .oppDice.open .die{animation:diePop .35s ease-out both}
+    @keyframes diePop{0%{transform:scale(.6) rotate(-20deg); opacity:0}100%{transform:none; opacity:1}}
+
+    /* 骰盅（CSS 画） */
+    .cup{
+      position:absolute; right:calc(var(--dOpp)*1.97); bottom:calc(var(--dOpp)*.02);
+      width:calc(var(--dOpp)*1.7); height:calc(var(--dOpp)*1.55);
+      border-radius:14% 14% 22% 22% / 10% 10% 14% 14%;
+      background:linear-gradient(90deg,#0d0d0d 0%,#333 16%,#9a9a9a 30%,#444 44%,#1c1c1c 70%,#050505 100%);
+      box-shadow:0 8px 14px rgba(0,0,0,.45);
+      transform-origin:50% 100%; pointer-events:none;
+    }
+    .cup::before{content:""; position:absolute; left:0; right:0; top:-7%; height:18%; border-radius:50%;
+      background:radial-gradient(ellipse at 50% 40%, #bdbdbd 0%, #6b6b6b 55%, #2b2b2b 100%)}
+    .cup::after{content:""; position:absolute; right:22%; top:14%; width:7%; height:62%; border-radius:6px;
+      background:linear-gradient(90deg, rgba(255,255,255,.85), rgba(255,255,255,.15)); box-shadow:7px 0 0 rgba(255,255,255,.35)}
+    .oppDice.open .cup{transform:translateY(-90%); opacity:0; transition:transform .55s ease-out, opacity .55s ease-in}
+
+    .avWrap{position:relative; width:var(--av); height:var(--av)}
+    .opp .avWrap{grid-area:av; align-self:start}
     .avatar{
-      width:100%; height:100%;
-      border-radius:14px;
-      background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(0,0,0,.22));
-      border:2px solid var(--opp);
-      display:flex; align-items:center; justify-content:center;
-      font-size:30px; user-select:none;
-      position:relative; overflow:hidden;
-      box-shadow:0 6px 18px rgba(0,0,0,.3);
+      width:100%; height:100%; border-radius:10px; overflow:hidden; position:relative;
+      border:2px solid var(--opp); background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(0,0,0,.22));
+      display:flex; align-items:center; justify-content:center; font-size:calc(var(--avMe)*.55);
+      box-shadow:0 6px 16px rgba(0,0,0,.35);
     }
-    .avatar img{
-      width:100%; height:100%; object-fit:cover; display:block;
-      transform-origin:50% 100%; transform:scale(1.03);
-      transition: transform .45s cubic-bezier(.3,1.35,.5,1), filter .45s ease;
-      -webkit-user-drag:none; user-select:none;
-    }
+    .avatar img{width:100%; height:100%; object-fit:cover; display:block; transform-origin:50% 100%; transform:scale(1.03);
+      transition:transform .45s cubic-bezier(.3,1.35,.5,1), filter .45s ease; -webkit-user-drag:none; user-select:none}
     .avatar::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; transition:box-shadow .4s ease}
     .avatar[data-mood="idle"] img{animation: ptBreathe 4.6s ease-in-out infinite}
     .avatar[data-mood="think"] img{transform:scale(1.07) rotate(-2deg) translateX(-1%); filter:saturate(.85)}
@@ -120,747 +125,432 @@
     @keyframes ptBreathe{0%,100%{transform:scale(1.03)}50%{transform:scale(1.055) translateY(-.6%)}}
     @keyframes ptBounce{0%,100%{transform:scale(1.05) rotate(.8deg)}50%{transform:scale(1.07) rotate(-.6deg) translateY(-2%)}}
     @keyframes ptAura{0%,100%{opacity:.6}50%{opacity:1}}
-    .moodTag{
-      position:absolute; right:-6px; bottom:-6px;
-      width:24px; height:24px; border-radius:50%;
-      background:#fff; color:#111; font-size:14px;
-      display:flex; align-items:center; justify-content:center;
-      box-shadow:0 2px 6px rgba(0,0,0,.35);
-      opacity:0; transform:scale(.4);
-      transition:opacity .25s, transform .35s cubic-bezier(.3,1.6,.5,1);
-      pointer-events:none;
-    }
-    .moodTag.on{opacity:1; transform:scale(1)}
-    .heartPop{
-      position:absolute; left:50%; top:38%;
-      transform:translate(-50%,0);
-      padding:2px 8px; border-radius:999px;
-      background:#fff0f5; color:#be185d; font-weight:900; font-size:13px;
-      white-space:nowrap; pointer-events:none; opacity:0;
-      box-shadow:0 4px 12px rgba(0,0,0,.3);
-      z-index:3;
-    }
-    .heartPop.go{animation:heartUp 1.8s ease-out forwards}
-    @keyframes heartUp{0%{opacity:0; transform:translate(-50%,10px) scale(.7)}15%{opacity:1; transform:translate(-50%,-6px) scale(1.08)}70%{opacity:1; transform:translate(-50%,-18px) scale(1)}100%{opacity:0; transform:translate(-50%,-30px) scale(.95)}}
 
-    .pinfo{grid-area:info; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px}
-    .pname{display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; min-width:0}
-    /* 主页面「换角色」按钮：小胶囊，醒目但不抢眼 */
-    .swapBtn{
-      height:30px; padding:0 10px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.32);
-      background:rgba(0,0,0,.26);
-      color:var(--white);
-      font-size:12px; font-weight:800; line-height:1;
-      cursor:pointer; white-space:nowrap; user-select:none;
-      display:inline-flex; align-items:center; gap:4px;
-      position:relative;
-    }
-    .swapBtn::before{content:""; position:absolute; inset:-5px -2px}  /* 扩大触控范围到约 38px 高（只占名字行与好感行之间的空隙），不改变视觉大小 */
-    .swapBtn .ic{font-size:13px}
-    .swapBtn:hover, .swapBtn:focus-visible{background:rgba(0,0,0,.42); border-color:var(--opp)}
-    .pname b{font-size:16px; letter-spacing:.5px; white-space:nowrap}
-    .ptype{font-size:11px; padding:1px 7px; border-radius:999px; background:var(--opp); color:#fff; font-weight:800; white-space:nowrap}
-    .aff{display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#fecdd3; white-space:nowrap; cursor:help}
-    .affBar{display:inline-block; width:46px; height:6px; border-radius:99px; background:rgba(255,255,255,.18); overflow:hidden}
-    .affBar i{display:block; height:100%; width:0; background:linear-gradient(90deg,#fb7185,#f472b6); transition:width .5s ease}
-    .affName{color:#fda4af}
-    .pill{
-      display:inline-flex; align-items:center; gap:6px;
-      padding:3px 9px; border-radius:999px;
-      background:rgba(255,255,255,.08);
-      border:1px solid rgba(255,255,255,.10);
-      color:var(--muted); font-size:12px; white-space:nowrap;
-    }
-    .pill.on{background:rgba(250,204,21,.22); color:#fef08a; border-color:rgba(250,204,21,.4)}
-    .oppBlock .pill{display:none}
-    .badgeWrap{grid-area:badge; display:flex; flex-direction:column; align-items:center; gap:2px; align-self:center}
+    /* 黑色胜局圆徽 */
     .badge{
-      width:40px; height:40px; border-radius:999px;
-      background: radial-gradient(circle at 30% 30%, #111827, #000);
-      border:1px solid rgba(255,255,255,.22);
+      position:absolute; width:var(--badge); height:var(--badge); border-radius:50%;
       display:flex; align-items:center; justify-content:center;
-      font-weight:900; font-size:18px; color:var(--white);
-      box-shadow:0 8px 20px rgba(0,0,0,.35);
-      transition:transform .3s, background .3s;
+      font-size:calc(var(--badge)*.5); font-weight:800; color:#fff; font-variant-numeric:tabular-nums;
+      background:radial-gradient(circle at 50% 28%, #6b7280 0%, #1f2937 38%, #030712 75%);
+      border:2px solid #d1d5db; box-shadow:0 3px 8px rgba(0,0,0,.5);
     }
-    .badge.lost{animation:badgeHit .9s ease}
-    @keyframes badgeHit{0%{transform:scale(1)}30%{transform:scale(1.25); background:#b91c1c}100%{transform:scale(1)}}
-    .badgeWrap small{display:none; font-size:10px; color:var(--muted); white-space:nowrap}
+    .opp .badge{right:calc(var(--badge)*-.35); bottom:calc(var(--badge)*-.35)}
+    .me .badge{left:calc(var(--badge)*-.35); bottom:calc(var(--badge)*-.35)}
+    .badge.up{animation:badgeUp .7s ease}
+    @keyframes badgeUp{0%{transform:scale(1)}35%{transform:scale(1.45); background:#b45309}100%{transform:scale(1)}}
+    .heartPop{position:absolute; left:50%; top:-4px; transform:translateX(-50%); font-size:14px; font-weight:800; color:#fff;
+      background:#ec4899; border-radius:999px; padding:2px 7px; opacity:0; pointer-events:none; white-space:nowrap}
+    .heartPop.go{animation:heartUp 1.5s ease-out}
+    @keyframes heartUp{0%{opacity:0; transform:translate(-50%,8px) scale(.7)}15%{opacity:1; transform:translate(-50%,-6px) scale(1.08)}70%{opacity:1; transform:translate(-50%,-16px)}100%{opacity:0; transform:translate(-50%,-26px)}}
 
+    /* 她的短台词（固定占位一行，不挤压、不遮挡） */
+    .say{grid-area:say; justify-self:end; max-width:100%; min-height:22px; margin-top:4px;
+      font-size:13px; line-height:1.35; color:#3b0a1e; background:#fff5f8; border-radius:10px; padding:3px 9px;
+      box-shadow:0 2px 8px rgba(0,0,0,.25); opacity:0; transition:opacity .25s ease; position:relative}
+    .say::before{content:""; position:absolute; top:-7px; right:calc(var(--av)*.42); border:7px solid transparent; border-top:0; border-bottom-color:#fff5f8}
+    .say > span{overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+    .say.on{opacity:1}
+
+    /* 中间大气泡 */
+    .center{display:flex; flex-direction:column; align-items:center; gap:4px}
     .bubble{
-      grid-area:bub; position:relative;
-      background:#fff7ed; color:#3b2304;
-      border-radius:12px; padding:6px 10px;
-      font-size:13px; line-height:1.4; font-weight:600;
-      min-height:40px; display:flex; align-items:center;
-      box-shadow:0 4px 12px rgba(0,0,0,.25);
+      position:relative; min-width:min(64%, 280px); max-width:100%; padding:10px 18px 9px; border-radius:16px;
+      background:linear-gradient(180deg,#5b5b5b 0%,#343434 46%,#141414 52%,#1f1f1f 100%);
+      border:1px solid #000; box-shadow:0 8px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25);
+      text-align:center; cursor:default;
     }
-    .bubble::before{
-      content:""; position:absolute; left:22px; top:-7px;
-      border:7px solid transparent; border-top:0; border-bottom-color:#fff7ed;
-    }
-    .bubble.pop{animation:bubblePop .35s cubic-bezier(.3,1.5,.5,1)}
-    @keyframes bubblePop{0%{transform:scale(.92); opacity:.4}100%{transform:scale(1); opacity:1}}
-    .bubble .bn{color:var(--opp); font-weight:900; margin-right:4px; filter:brightness(.8)}
+    .bubble::before{content:""; position:absolute; width:0; height:0; border:12px solid transparent; display:none}
+    .bubble.fromAi::before{display:block; top:-23px; right:20%; border-bottom-color:#5b5b5b}
+    .bubble.fromMe::before{display:block; bottom:-23px; left:18%; border-top-color:#1f1f1f}
+    .bubble.fromAi{box-shadow:0 8px 18px rgba(0,0,0,.4), 0 0 0 2px var(--opp), inset 0 1px 0 rgba(255,255,255,.25)}
+    .bubble.pop{animation:bubblePop .25s ease-out}
+    @keyframes bubblePop{0%{transform:scale(.9); opacity:.5}100%{transform:scale(1); opacity:1}}
+    .bidShow{font-size:var(--bidFs); font-weight:700; line-height:1.1; display:flex; align-items:center; justify-content:center; gap:6px; min-height:calc(var(--bidFs)*1.1)}
+    .bidShow small{font-size:.75em; font-weight:500}
+    .bidShow .die{--d:calc(var(--bidFs)*.95)}
+    .bidShow.wait{color:var(--muted); font-weight:600; letter-spacing:.1em}
+    .bidShow.draft{color:#fde68a}
+    .bubble.judged{opacity:.45; transition:opacity .3s}
+    .center{position:relative}
+    /* 「胜利」「失败」大号艺术字（纯 CSS：渐变字 + 深色描边 + 投影；楷体回退衬线） */
+    .verdict{position:absolute; left:50%; top:50%; z-index:5; pointer-events:none; opacity:0;
+      transform:translate(-50%,-50%) scale(.5); font-family:'STKaiti','KaiTi','楷体',serif; font-weight:900; line-height:1;
+      letter-spacing:.06em; white-space:nowrap; font-size:var(--vFs, min(26vw, 12vh, 118px))}
+    .verdict.on{animation:vPop .45s cubic-bezier(.3,1.5,.5,1) forwards}
+    @keyframes vPop{0%{opacity:0; transform:translate(-50%,-50%) scale(.5)}100%{opacity:1; transform:translate(-50%,-50%) scale(1)}}
+    .verdict span{position:relative; display:inline-block; color:#3a1f05; -webkit-text-stroke:.13em #3a1f05;
+      filter:drop-shadow(0 4px 0 rgba(0,0,0,.35)) drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+    .verdict span::after{content:attr(data-text); position:absolute; inset:0; color:#f6c453;
+      background:linear-gradient(180deg,#fffbe6 0%,#fde68a 22%,#f5b83d 50%,#b8740f 68%,#f3c96b 85%,#fff1c2 100%);
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; -webkit-text-stroke:.02em #7a3e0a}
+    .verdict.lose span{color:#0c1728; -webkit-text-stroke-color:#0c1728}
+    .verdict.lose span::after{color:#94a3b8; background-image:linear-gradient(180deg,#f1f5f9 0%,#cbd5e1 26%,#8aa4c0 52%,#4b6584 70%,#a9bcd0 88%,#e2e8f0 100%);
+      -webkit-text-stroke-color:#1e3a5f}
+    .verdict{text-align:center}
+    .center.vOn .hint{visibility:hidden}
+    .center.vOn .bubble{opacity:.15}
+    .vSum{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:clamp(15px, 2.4vh, 22px); font-weight:800;
+      letter-spacing:.02em; color:#fde68a; margin-top:.35em; text-shadow:0 1px 3px #000, 0 0 10px rgba(0,0,0,.85)}
+    .mask{position:fixed; inset:0; z-index:40; display:none; cursor:pointer}
+    .mask.on{display:block}
+    .resLine{font-size:14px; font-weight:700; color:#fde68a; margin-top:4px; min-height:0}
+    .resLine:empty{display:none}
+    .resLine .tap{display:block; font-size:11px; font-weight:500; color:#cbd5e1; margin-top:2px}
+    .hint{min-height:20px; font-size:14px; font-weight:700; color:#fecaca; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; text-shadow:0 1px 2px rgba(0,0,0,.6)}
+    .hint.shake{animation:shake .35s ease}
+    .hint.sum{color:#fde68a; font-size:16px}
+    @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 
-    /* 骰子（CSS 圆点骰面） */
-    .diceStrip{grid-area:dice; display:flex; gap:6px; align-items:center; flex-wrap:nowrap; min-height:30px}
+    /* 玩家区 */
+    .me{display:flex; align-items:center; gap:12px; min-width:0; padding-left:calc(var(--badge)*.35); margin-bottom:calc(var(--badge)*.4)}
+    .me .avWrap{width:var(--avMe); height:var(--avMe); flex:0 0 auto}
+    .me .avatar{border-color:rgba(255,255,255,.45)}
+    .me.myTurn .avatar{border-color:#fde047; box-shadow:0 0 0 3px rgba(253,224,71,.35), 0 6px 16px rgba(0,0,0,.35)}
+    .opp.herTurn .avatar{box-shadow:0 0 0 3px var(--opp), 0 6px 16px rgba(0,0,0,.35)}
+    .me .diceStrip{--d:var(--dMe)}
+
+    /* 骰子（CSS 圆点骰面，沿用旧版画法） */
+    .diceStrip{display:flex; gap:calc(var(--d,40px)*.16); align-items:center; flex-wrap:nowrap}
     .die{
-      --d:30px;
-      width:var(--d); height:var(--d); flex:0 0 auto;
-      border-radius:calc(var(--d)*.22);
-      background:rgba(248,250,252,.95);
-      color:#0b1220;
+      --d:30px; width:var(--d); height:var(--d); flex:0 0 auto; border-radius:calc(var(--d)*.22);
+      background:rgba(248,250,252,.95); color:#0b1220;
       display:inline-flex; align-items:center; justify-content:center;
-      box-shadow:0 4px 10px rgba(0,0,0,.25);
-      border:1px solid rgba(0,0,0,.12);
-      position:relative; user-select:none;
-      font-weight:900; font-size:calc(var(--d)*.5);
+      box-shadow:0 4px 10px rgba(0,0,0,.25); border:1px solid rgba(0,0,0,.12);
+      position:relative; user-select:none; font-weight:900; font-size:calc(var(--d)*.5);
+      transition:opacity .25s ease;
     }
+    .diceStrip .die{--d:inherit}
     .die.hidden{background:rgba(17,24,39,.92); color:rgba(255,255,255,.85); border:1px solid rgba(255,255,255,.14)}
     .pips{display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); width:100%; height:100%; padding:16%}
     .pips i{border-radius:50%; margin:13%}
     .pips i.p{background:currentColor}
     .die.r .pips i.p{background:#dc2626}
-    .die.cnt{outline:3px solid #f59e0b; outline-offset:1px; box-shadow:0 0 12px rgba(245,158,11,.8)}
-    .die.wild{outline:3px solid #ec4899; outline-offset:1px; box-shadow:0 0 12px rgba(236,72,153,.8)}
+    .die.cnt{outline:3px solid #f59e0b; outline-offset:1px; box-shadow:0 0 12px rgba(245,158,11,.85)}
+    .die.wild{outline:3px solid #ec4899; outline-offset:1px; box-shadow:0 0 12px rgba(236,72,153,.85)}
     .die.wild::after{content:"万"; position:absolute; right:-6px; top:-7px; font-size:10px; line-height:1; padding:2px 3px; border-radius:6px; background:#ec4899; color:#fff}
-    .die.dim{opacity:.42}
-    .emptyDice{font-size:12px; color:var(--muted)}
+    .die.dim{opacity:.38}
 
-    /* 自己 */
-    .meBlock{
-      display:grid;
-      grid-template-columns:auto minmax(0,1fr) auto;
-      grid-template-areas:"info dice badge";
-      column-gap:8px; align-items:center;
-    }
-    .meBlock .avWrap{display:none}
-    .meBlock .avatar{border-color:rgba(255,255,255,.3)}
-    .meBlock .pinfo{flex-direction:column; align-items:flex-start; gap:3px}
-    .meBlock .diceStrip{--d:40px}
-    .meBlock .die{--d:40px}
-    .meBlock .pill{font-size:11px; padding:2px 7px}
-
-    /* 中间：当前叫点 + 日志 */
-    .mid{display:flex; flex-direction:column; gap:6px; flex:1 1 0}
-    .cup{display:none}
-    .bidBox{
-      width:100%;
-      padding:6px 10px 8px;
-      border-radius:14px;
-      background:rgba(0,0,0,.24);
-      border:1px solid rgba(255,255,255,.10);
-      text-align:center;
-    }
-    .bidHead{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; font-size:12px; color:var(--muted)}
-    .bidHead > #roundLbl{grid-column:1; justify-self:start; white-space:nowrap}
-    .bidHead > .artMini{grid-column:2}
-    .bidHead > .turnLbl{grid-column:3; justify-self:end; white-space:nowrap}
-
-    /* ---------- 艺术字标题「大话骰」（纯 CSS：金色渐变 + 描边 + 投影；字体回退楷体） ---------- */
-    .artText{                                          /* 底层：深色厚描边（外描边） */
-      position:relative; display:inline-block;
-      font-family:'STKaiti','KaiTi','楷体',serif;
-      font-weight:700; line-height:1; letter-spacing:.08em;
-      white-space:nowrap; user-select:none; pointer-events:none;
-      color:#3a1f05;
-      -webkit-text-stroke:.14em #3a1f05;
-      filter:drop-shadow(0 3px 0 rgba(40,16,0,.5)) drop-shadow(0 6px 8px rgba(0,0,0,.45));
-    }
-    .artText::after{                                   /* 上层：金色渐变字 + 细描边 + 顶部高光 */
-      content:attr(data-text);
-      position:absolute; inset:0; padding:inherit;
-      color:#f6c453;                                   /* 不支持 background-clip:text 时的纯金色 */
-      background:linear-gradient(180deg, #fffbe6 0%, #fde68a 22%, #f5b83d 50%, #b8740f 70%, #f3c96b 86%, #fff1c2 100%);
-      -webkit-background-clip:text; background-clip:text;
-      -webkit-text-fill-color:transparent;
-      -webkit-text-stroke:1px #7a3e0a;
-    }
-    .artMini{font-size:20px; line-height:18px; margin:-1px 0; -webkit-text-stroke-width:4px;
-      filter:drop-shadow(0 1px 0 rgba(40,16,0,.5)) drop-shadow(0 2px 3px rgba(0,0,0,.4))}
-    .artMini::after{-webkit-text-stroke-width:.6px}
-    .artTitle{display:none; order:2}   /* 在对手区(1)和玩家区(3)之间 */
-    .turnLbl{font-weight:800; color:#fef08a}
-    .turnLbl.ai{color:#93c5fd}
-    .bidMain{display:flex; align-items:center; justify-content:center; gap:8px; margin:2px 0; min-height:36px}
-    .bidWho{font-size:13px; color:var(--muted)}
-    .bidText{font-size:26px; font-weight:900; letter-spacing:.5px; color:var(--white); display:inline-flex; align-items:center; gap:6px}
-    .bidText .die{--d:28px}
-    .bidText.none{font-size:17px; color:var(--muted); font-weight:700}
-    .tableInfo{font-size:12px; color:#d1fae5}
-    .tableInfo b{color:#fff; font-size:13px}
-    .ruleMini{display:none}
-    .log{
-      width:100%; flex:1 1 0;
-      min-height:40px;
-      padding:6px 10px;
-      border-radius:14px;
-      background:rgba(0,0,0,.16);
-      border:1px solid rgba(255,255,255,.10);
-      overflow:auto;
-      font-size:12px; line-height:1.45;
-    }
-    .log p{margin:0 0 4px}
-    .log .me{color:#e5e7eb}
-    .log .ai{color:#93c5fd}
-    .log .sys{color:#fcd34d}
-    .log .warn{color:#fda4af}
-
-    /* 操作区：叫数键盘 / 结算说明 */
-    .right{display:flex; flex-direction:column; min-height:0}
-    .keypad{display:flex; flex-direction:column; gap:6px}
-    .selectBar{
-      padding:6px 10px; border-radius:12px;
-      background:rgba(0,0,0,.22);
-      border:1px solid rgba(255,255,255,.10);
-    }
-    .selRow{display:flex; align-items:baseline; gap:8px}
-    .selTitle{font-weight:800; font-size:13px; color:var(--muted); white-space:nowrap}
-    .selValue{font-size:18px; font-weight:900; color:var(--white)}
-    .selValue.empty{font-size:14px; font-weight:700; color:var(--muted)}
-    .hint{font-size:12px; color:var(--muted); line-height:1.4; min-height:51px; margin-top:2px}
-    .hint.bad{color:#fecaca}
-    .hint.ok{color:#bbf7d0}
-    .hint b{color:#fff}
-    .hint.shake{animation:shake .4s ease}
-    @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
-    .padLbl{display:none; font-size:12px; color:var(--muted); font-weight:700}
-    .pad{display:grid; gap:6px}
-    .pad.qty{grid-template-columns:repeat(5,1fr)}
-    .pad.faces{grid-template-columns:repeat(6,1fr)}
+    /* ---------- 数字键盘：竖屏 5 列（1–5 / 6–0 / 撤 个 开），横屏 3 列（1–9 / 个 0 撤 / 开） ---------- */
+    .pad{grid-area:pad; display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:14px; background:rgba(0,0,0,.2)}
+    .keys{display:grid; grid-template-columns:repeat(5,1fr); gap:6px}
     .key{
-      min-height:44px; padding:0;
-      border-radius:12px;
-      border:2px solid rgba(255,255,255,.14);
-      background:rgba(248,250,252,.94);
-      color:#b91c1c;
-      font-weight:900; font-size:20px;
-      cursor:pointer;
-      box-shadow:0 6px 14px rgba(0,0,0,.22);
-      user-select:none;
-      display:flex; align-items:center; justify-content:center; gap:2px;
-      transition:transform .1s, background .15s;
+      height:var(--key); min-width:40px; border-radius:10px; padding:0;
+      border:1px solid rgba(0,0,0,.25); background:linear-gradient(180deg,#ffffff,#e5e7eb);
+      color:#ef4444; font-size:calc(var(--key)*.56); font-weight:800; line-height:1; font-variant-numeric:tabular-nums;
+      box-shadow:0 3px 0 #9ca3af; display:flex; align-items:center; justify-content:center;
     }
-    .key small{font-size:11px; color:#475569; font-weight:700}
-    .key:active{transform:translateY(1px)}
-    .key.over{background:rgba(226,232,240,.7)}
-    .key.sel{background:#fde68a; border-color:#f59e0b; color:#7c2d12; box-shadow:0 0 0 3px rgba(245,158,11,.55), 0 6px 14px rgba(0,0,0,.25); transform:translateY(-1px)}
-    .key:disabled{opacity:.5; cursor:not-allowed}
-    .key.face{flex-direction:column; gap:1px; min-height:46px; color:#0b1220}
-    .key.face .die{--d:24px; box-shadow:none; border:1px solid rgba(0,0,0,.25)}
-    .key.face .fl{font-size:11px; color:#334155; font-weight:800}
-    .tools{display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:6px}
-    .act{
-      min-height:40px; padding:0 6px;
-      border-radius:12px;
-      border:1px solid rgba(255,255,255,.16);
-      background:rgba(17,24,39,.88);
-      color:var(--white);
-      font-weight:800; font-size:14px;
-      cursor:pointer; user-select:none;
-      box-shadow:0 6px 14px rgba(0,0,0,.22);
-    }
-    .act:disabled{opacity:.45; cursor:not-allowed}
-    .act.danger{background:rgba(239,68,68,.95); color:#2a0b0b}
-    .row2{display:grid; grid-template-columns:1.25fr 1fr; gap:8px}
-    .bigBtn{
-      min-height:48px; padding:0 8px;
-      border-radius:14px;
-      border:1px solid rgba(255,255,255,.16);
-      background:rgba(17,24,39,.90);
-      color:var(--white);
-      font-weight:900; font-size:18px;
-      cursor:pointer; user-select:none;
-      box-shadow:0 8px 16px rgba(0,0,0,.25);
-      white-space:nowrap;
-    }
-    .bigBtn small{display:block; font-size:11px; font-weight:700; opacity:.8}
-    .bigBtn.bid{background:rgba(59,130,246,.96); color:#071a3b}
-    .bigBtn.bid.bad{background:repeating-linear-gradient(135deg,#93a3b8 0 10px,#a3b1c4 10px 20px); color:#1e293b}
-    .bigBtn.call{background:rgba(245,158,11,.96); color:#3b2304}
-    .bigBtn.primary{background:rgba(34,197,94,.96); color:#052e16}
-    .bigBtn.ghost{background:rgba(255,255,255,.12); color:#fff}
-    .bigBtn:disabled{opacity:.45; cursor:not-allowed}
-
-    .settle{display:flex; flex-direction:column; gap:5px; font-size:13px; line-height:1.4}
-    .stTitle{font-size:17px; font-weight:900; padding:6px 10px; border-radius:10px; text-align:center}
-    .stTitle.good{background:rgba(34,197,94,.25); color:#bbf7d0; border:1px solid rgba(34,197,94,.5)}
-    .stTitle.badr{background:rgba(239,68,68,.22); color:#fecaca; border:1px solid rgba(239,68,68,.5)}
-    .stLine b{color:#fff}
-    .stDice{display:flex; align-items:center; gap:5px; flex-wrap:wrap}
-    .stDice .who{min-width:40px; font-weight:800; color:var(--muted); font-size:12px}
-    .stDice .die{--d:26px}
-    .stCount{background:rgba(0,0,0,.22); border-radius:10px; padding:5px 8px}
-    .stCount b{color:#fde68a; font-size:15px}
-    .stLoss{font-size:15px; font-weight:900; color:#fde68a}
-    .stLoss.me{color:#fca5a5}
-    .stNext{color:#d1fae5}
-    .legend{font-size:11px; color:var(--muted); display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-    .lg{display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:3px; background:#fff}
-    .lg.c{outline:2px solid #f59e0b}
-    .lg.w{outline:2px solid #ec4899}
-    .settle .bigBtn{margin-top:2px}
+    .key:active{transform:translateY(2px); box-shadow:0 1px 0 #9ca3af}
+    .key.fn{border-color:#000; color:#fff; font-size:calc(var(--key)*.5); font-weight:900;
+      background:linear-gradient(180deg,#4b5563 0%,#1f2937 48%,#0b0f17 52%,#111827 100%); box-shadow:0 3px 0 #000}
+    .key.k-call{background:linear-gradient(180deg,#f87171 0%,#dc2626 48%,#b91c1c 52%,#991b1b 100%)}
+    .key.k-ge, .key.k-call{grid-column:span 2}
+    .key:disabled{opacity:.38; filter:grayscale(.5); transform:none}
+    .peek{height:40px; border-radius:10px; border:1px dashed #fca5a5; background:transparent; color:#fecaca; font-size:13px}
 
     /* ---------- 弹层 ---------- */
-    .modal{
-      position:fixed; inset:0; z-index:50;
-      background:rgba(3,8,16,.74);
-      display:none; align-items:center; justify-content:center;
-      padding:12px;
-    }
+    .modal{position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; padding:12px; z-index:50}
     .modal.show{display:flex}
     .sheet{
-      position:relative;
-      width:100%; max-width:460px;
-      max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
-      overflow:auto;
-      background:#0d3d23;
-      border:1px solid rgba(255,255,255,.18);
-      border-radius:18px;
-      box-shadow:0 24px 80px rgba(0,0,0,.6);
-      padding:16px;
+      position:relative; width:min(420px,100%); max-height:100%; overflow:auto;
+      background:linear-gradient(180deg,#3b2a0c,#22180a); border:2px solid #b8860b; border-radius:16px; padding:16px;
+      color:#fff; box-shadow:0 20px 50px rgba(0,0,0,.5);
     }
-    .sheet h2{margin:0 0 8px; font-size:20px}
-    .sheet p{margin:6px 0; line-height:1.55; font-size:14px}
-    .sheetClose{position:absolute; right:10px; top:10px}
-    .rules ol{margin:6px 0 4px; padding-left:22px}
-    .rules li{margin:6px 0; line-height:1.55; font-size:14px}
-    .rules b{color:#fde68a}
-    .rules .eg{color:#d1fae5; font-size:13px}
-    .sheet .btnRow{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
-    .rules .btnRow{position:sticky; bottom:-16px; background:#0d3d23; padding:8px 0 4px}
-    .sheet .btnRow .bigBtn{flex:1 1 130px}
-    .setRow{padding:10px 0; border-bottom:1px solid rgba(255,255,255,.1)}
-    .setRow label{display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700; cursor:pointer}
-    .setRow input[type=checkbox]{width:22px; height:22px; accent-color:#22c55e}
-    .setRow input[type=range]{width:100%; margin-top:8px; accent-color:#f59e0b}
-    .setRow .sub{font-size:12px; color:var(--muted); margin-top:4px; line-height:1.45}
-
-    .selectSheet{max-width:980px}
-    .charGrid{display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin-top:10px}
-    .charCard{
-      position:relative;
-      display:flex; flex-direction:row; align-items:stretch; text-align:left;
-      padding:0; overflow:hidden;
-      border-radius:16px;
-      border:2px solid rgba(255,255,255,.16);
-      background:#0a2f1b; color:var(--txt);
-      cursor:pointer;
-      box-shadow:0 10px 24px rgba(0,0,0,.35);
-      transition:transform .15s, border-color .15s;
+    .sheet h2{margin:0 0 10px; text-align:center; font-size:20px; color:#fde68a}
+    .xBtn{position:absolute; right:8px; top:8px; width:40px; height:40px; border-radius:50%; border:0; background:rgba(0,0,0,.35); color:#fde68a; font-size:20px; font-weight:900}
+    .row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 4px; border-bottom:1px solid rgba(255,255,255,.15); font-size:17px}
+    .row:last-of-type{border-bottom:0}
+    .row small{display:block; font-size:12px; color:#e5d3a1; font-weight:400; margin-top:2px}
+    .switch{position:relative; width:54px; height:32px; flex:0 0 auto}
+    .switch input{opacity:0; width:100%; height:100%; margin:0; position:absolute; inset:0; cursor:pointer; z-index:1}
+    .switch span{position:absolute; inset:0; border-radius:999px; background:#6b7280; transition:.2s}
+    .switch span::after{content:""; position:absolute; left:3px; top:3px; width:26px; height:26px; border-radius:50%; background:#fff; transition:.2s}
+    .switch input:checked + span{background:#16a34a}
+    .switch input:checked + span::after{transform:translateX(22px)}
+    .sBtn{height:42px; padding:0 16px; border-radius:10px; border:1px solid #b8860b; background:rgba(0,0,0,.3); color:#fde68a; font-size:15px; font-weight:800}
+    .sBtn.primary{background:linear-gradient(180deg,#fbbf24,#d97706); color:#3b1d04; border-color:#fcd34d}
+    .help{font-size:15px; line-height:1.6; margin:4px 0 6px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.25); color:#fef3c7}
+    .seg{display:inline-flex; border:1px solid #b8860b; border-radius:10px; overflow:hidden; flex:0 0 auto}
+    .seg button{height:42px; min-width:56px; padding:0 10px; border:0; background:rgba(0,0,0,.3); color:#fde68a; font-size:15px; font-weight:800}
+    .seg button + button{border-left:1px solid #b8860b}
+    .seg button[aria-pressed="true"]{background:linear-gradient(180deg,#fbbf24,#d97706); color:#3b1d04}
+    .btnRow{display:flex; gap:10px; justify-content:center; margin-top:12px}
+    .btnRow .sBtn{flex:1}
+    .charGrid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .charCard{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; border-radius:12px;
+      border:2px solid rgba(255,255,255,.18); background:rgba(0,0,0,.28); color:#fff; font-size:13px}
+    .charCard img{width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:8px; max-width:130px}
+    .charCard b{font-size:15px}
+    .charCard .ct{font-size:12px; color:#fde68a}
+    .charCard .lv{font-size:11px; color:#fbcfe8}
+    .charCard.cur{border-color:var(--cc,#fde68a); box-shadow:0 0 0 2px var(--cc,#fde68a)}
+    .charCard.cur::after{content:"当前"; position:absolute; top:6px; left:6px; background:var(--cc); color:#fff; font-size:11px; padding:2px 6px; border-radius:6px}
+    .selSheet{width:min(460px,100%)}
+    @media (max-height:560px) and (orientation:landscape){
+      #settingsModal .sheet{width:min(560px,100%); padding:10px 16px}
+      #settingsModal h2{margin-bottom:2px}
+      #settingsModal .row{padding:6px 4px}
+      #settingsModal .help{font-size:13px; padding:6px 10px; margin:0 0 2px}
     }
-    .charCard:hover, .charCard:focus-visible{transform:translateY(-2px); border-color:var(--cc)}
-    .charCard.last{border-color:var(--cc)}
-    .charCard img{width:104px; height:104px; flex:0 0 auto; object-fit:cover; display:block}
-    .charCard .cc{padding:8px 10px 10px; display:flex; flex-direction:column; gap:3px}
-    .charCard .cn{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
-    .charCard .cn b{font-size:17px}
-    .charCard .ct{font-size:11px; font-weight:800; color:#fff; background:var(--cc); padding:1px 7px; border-radius:999px}
-    .charCard .tg{font-size:12px; color:var(--muted); line-height:1.4}
-    .charCard .rec{font-size:11px; color:#fecdd3}
-    .charCard .lastTag{position:absolute; left:6px; bottom:6px; background:var(--cc); color:#fff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px}
-
-    .overSheet{max-width:480px; text-align:center}
-    .overHead{display:flex; align-items:center; gap:12px; text-align:left}
-    .overHead .avWrap{width:96px; height:96px; flex:0 0 auto}
-    .overTitle{font-size:24px; font-weight:900; margin:0}
-    .overSub{font-size:13px; color:var(--muted); margin-top:4px}
-    .overAff{margin-top:6px; font-size:13px; color:#fecdd3; font-weight:700}
-    .overSay{margin-top:12px; background:#fff7ed; color:#3b2304; border-radius:12px; padding:10px 12px; font-weight:700; text-align:left; line-height:1.5}
-    .penBox{margin-top:10px; text-align:left; background:rgba(0,0,0,.25); border:1px solid rgba(244,114,182,.4); border-radius:14px; padding:10px 12px}
-    .penHead{font-weight:900; color:#fbcfe8; display:flex; justify-content:space-between; align-items:center; gap:8px}
-    .penBox ol{margin:6px 0 0; padding-left:20px}
-    .penBox li{margin:4px 0; line-height:1.5; animation:bubblePop .35s ease}
-    .penSkip{min-height:34px; font-size:13px}
-
-    .toast{
-      position:fixed; left:50%; top:4px; z-index:70;
-      transform:translateX(-50%);
-      max-width:min(92vw,460px);
-      padding:10px 14px;
-      background:rgba(0,0,0,.86);
-      border:1px solid rgba(255,255,255,.18);
-      border-radius:12px;
-      font-weight:800; font-size:14px; line-height:1.45;
-      display:none; text-align:center;
-      pointer-events:none;
+    @media (max-height:560px) and (orientation:landscape){
+      .selSheet{width:min(640px,100%); padding:10px 14px}
+      .selSheet h2{margin-bottom:4px}
+      .selSheet .note{margin-bottom:6px}
+      .charGrid{grid-template-columns:repeat(4,1fr); gap:8px}
+      .charCard img{max-width:110px}
     }
-    .toast.show{display:block; animation:bubblePop .3s ease}
+    .note{font-size:12px; color:#e5d3a1; text-align:center; margin:0 0 10px}
+    .penHead{display:flex; align-items:center; gap:12px}
+    .penHead .avWrap{--av:64px; flex:0 0 auto}
+    .penTitle{font-size:16px; font-weight:800; color:#fde68a}
+    .penSub{font-size:12px; color:#fbcfe8; margin-top:3px}
+    .penLines{margin:12px 0 0; padding-left:20px; font-size:15px; line-height:1.6; min-height:72px}
+    .penLines li{animation:bubblePop .3s ease-out}
 
-    /* ---------- 横屏小高度（如 844×390）：左右两栏紧凑 ---------- */
-    @media (min-width:600px) and (max-height:599px){
-      .board{max-width:none; padding:6px 10px 8px; gap:6px}
-      .topBtn{height:36px}
-      .scoreBox{min-height:36px}
-      .scoreBox b{font-size:18px}
-      .main{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); grid-template-rows:auto minmax(0,1fr) auto; gap:6px; min-height:0}
-      .oppBlock{grid-column:1; grid-row:1}
-      .mid{grid-column:1; grid-row:2}
-      .meBlock{grid-column:1; grid-row:3}
-      .right{grid-column:2; grid-row:1 / span 3; overflow:auto}
-      .oppBlock{grid-template-columns:48px minmax(0,1fr) auto; grid-template-areas:"av info badge" "av dice badge" "bub bub bub"; row-gap:4px; padding:6px}
-      .avWrap{width:48px; height:48px}
-      .bubble{min-height:30px; font-size:12px; padding:4px 8px}
-      .diceStrip .die{--d:26px}
-      .meBlock{padding:6px}
-      .meBlock .die{--d:32px}
-      .bidBox{padding:4px 8px}
-      .bidMain{min-height:28px}
-      .bidText{font-size:20px}
-      .log{min-height:0}
-      .keypad{gap:4px}
-      .hint{min-height:34px}
-      .key{min-height:38px; font-size:17px}
-      .key.face{min-height:42px}
-      .act{min-height:36px}
-      .bigBtn{min-height:42px; font-size:16px}
-      .right{padding:6px}
-      .settle{gap:3px; font-size:12px}
-      .stTitle{font-size:15px; padding:3px 8px}
-      .stDice .die{--d:22px}
-      .sheet.rules{max-width:820px; padding:12px 16px}
-      .rules ol{column-count:2; column-gap:22px; margin:2px 0}
-      .rules li{font-size:13px; margin:0 0 6px; break-inside:avoid}
-      .sheet h2{font-size:17px; margin-bottom:4px}
-      .sheet .btnRow{margin-top:6px}
-      .charGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
-      .charCard{flex-direction:column}
-      .charCard img{width:100%; height:auto; aspect-ratio:1/1}
-      .charCard .lastTag{top:8px; bottom:auto; left:8px}
-      .charCard .tg{display:none}
-      .selectSheet{max-width:760px}
+    .toast{position:fixed; left:50%; top:60px; transform:translateX(-50%); max-width:min(92vw,420px);
+      background:rgba(17,24,39,.92); color:#fff; font-size:14px; padding:8px 14px; border-radius:10px;
+      opacity:0; transition:opacity .25s; pointer-events:none; z-index:60; text-align:center}
+    .toast.show{opacity:1}
+
+    /* ---------- 小屏竖屏（高度不足时压缩） ---------- */
+    @media (max-height:700px) and (orientation:portrait){
+      :root{--dOpp:34px; --dMe:42px; --av:62px; --avMe:50px; --key:46px; --bidFs:34px; --badge:30px}
+    }
+    @media (max-width:360px){
+      :root{--dMe:42px; --dOpp:34px; --avMe:52px}
     }
 
-    /* ---------- 桌面：三栏 ---------- */
-    @media (min-width:900px) and (min-height:600px){
-      body{align-items:center; padding:8px 0}
-      .board{
-        max-width:1180px; width:98vw;
-        height:min(800px, calc(100vh - 16px));
-        min-height:0;
-        border-radius:24px;
-        box-shadow:0 24px 80px rgba(0,0,0,.5);
-        padding:12px 16px 16px; gap:12px;
+    /* ---------- 横屏 / 桌面：左牌桌，右键盘 ---------- */
+    @media (orientation:landscape) and (min-width:600px){
+      :root{
+        --key:clamp(40px, 10.6vh, 72px);
+        --dOpp:clamp(30px, 9vh, 62px); --dMe:clamp(36px, 11vh, 72px);
+        --av:clamp(56px, 17vh, 130px); --avMe:clamp(46px, 13vh, 100px);
+        --badge:clamp(28px, 7.5vh, 50px); --bidFs:clamp(28px, 9vh, 64px);
       }
-      .topBtn{height:42px; padding:0 14px}
-      .scoreBox b{font-size:24px}
-      .main{display:grid; grid-template-columns:1.12fr 1fr 1.05fr; gap:14px; min-height:0}
-      .left{display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto}
-      .left, .mid, .right{min-height:0}
-      .right{overflow:auto; padding:12px}
-      .mid{padding:12px; gap:10px}
-      .pblock{padding:12px}
-      .oppBlock{grid-template-columns:96px minmax(0,1fr) auto; grid-template-areas:"av info badge" "bub bub bub" "dice dice dice"; row-gap:10px}
-      .avWrap{width:96px; height:96px}
-      .pinfo{flex-direction:column; align-items:flex-start; gap:6px}
-      .pname b{font-size:19px}
-      .oppBlock .pill{display:inline-flex}
-      .affBar{width:70px}
-      .bubble{font-size:14px; min-height:48px; padding:8px 12px}
-      .bubble::before{left:40px}
-      .diceStrip{gap:10px; flex-wrap:wrap; padding:10px; border-radius:14px; background:rgba(0,0,0,.14); border:1px solid rgba(255,255,255,.08); min-height:72px}
-      .diceStrip .die{--d:50px}
-      .badge{width:44px; height:44px; font-size:20px}
-      .badgeWrap small{display:block}
-      /* 左栏中间的空白：对手骰子下方、玩家区域上方 → 艺术字标题，按可用高度自动缩放 */
-      .artTitle{
-        display:flex; flex:1 1 0; min-height:0; overflow:hidden;
-        align-items:center; justify-content:center;
-        container-type:size;
+      .app{
+        max-width:1280px;
+        grid-template-columns: minmax(0,1fr) clamp(230px, 29vw, 340px);
+        grid-template-rows: auto 1fr;
+        grid-template-areas: "top top" "table pad";
+        padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        column-gap:14px;
       }
-      .artRow{display:flex; align-items:center; justify-content:center; gap:14px; width:100%;
-        font-size:clamp(40px, 9vh, 96px)}                /* 不支持容器查询时的回退 */
-      .artRow::before, .artRow::after{                   /* 两侧金色细线点缀 */
-        content:""; flex:0 1 56px; height:2px; border-radius:2px;
-        background:linear-gradient(90deg, rgba(253,230,138,0), rgba(253,230,138,.8));
-      }
-      .artRow::after{background:linear-gradient(270deg, rgba(253,230,138,0), rgba(253,230,138,.8))}
-      .artRow{font-size:min(56cqh, 21cqw, 104px)}
-      .artBig{padding:.06em .04em .1em .12em}
-      .artBig::after{-webkit-text-stroke-width:1.5px}
-      @container (max-height:46px){ .artRow{display:none} }
-      .artMini{display:none}
-      .meBlock{margin-top:auto; grid-template-columns:64px minmax(0,1fr) auto; grid-template-areas:"av info badge" "dice dice dice"; row-gap:10px}
-      .meBlock .avWrap{display:block; width:64px; height:64px}
-      .meBlock .pinfo b{font-size:18px}
-      .meBlock .pill{font-size:12px; padding:3px 9px}
-      .meBlock .die{--d:50px}
-      .cup{
-        display:block; flex:0 0 auto;
-        width:110px; height:118px;
-        border-radius:34px 34px 22px 22px;
-        background:linear-gradient(145deg, rgba(255,255,255,.18), rgba(0,0,0,.35));
-        border:1px solid rgba(255,255,255,.15);
-        box-shadow:inset 0 18px 32px rgba(255,255,255,.07), 0 18px 40px rgba(0,0,0,.35);
-        position:relative; margin:2px auto 0;
-      }
-      .cup:before{content:""; position:absolute; left:14px; right:14px; top:14px; bottom:14px; border-radius:24px; background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,0))}
-      .bidBox{padding:10px 12px 12px}
-      .bidHead{font-size:13px}
-      .bidMain{flex-direction:column; gap:2px; min-height:70px}
-      .bidText{font-size:34px}
-      .bidText .die{--d:34px}
-      .tableInfo{font-size:13px}
-      .ruleMini{display:block; font-size:12px; line-height:1.55; color:var(--muted); background:rgba(0,0,0,.14); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:8px 10px}
-      .ruleMini b{color:#fde68a}
-      .log{font-size:13px; min-height:80px}
-      .keypad{gap:8px}
-      .padLbl{display:block}
-      .selectBar{padding:10px 12px}
-      .selValue{font-size:22px}
-      .hint{min-height:51px}
-      .key{min-height:46px}
-      .key.face{min-height:54px}
-      .key.face .die{--d:26px}
-      .act{min-height:42px}
-      .bigBtn{min-height:54px; font-size:19px}
-      .settle{gap:7px; font-size:14px}
-      .stDice .die{--d:30px}
-      .charGrid{grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
-      .charCard{flex-direction:column}
-      .charCard img{width:100%; height:auto; aspect-ratio:1/1}
-      .charCard .lastTag{top:8px; bottom:auto; left:8px}
-      .sheet{padding:20px}
+      .pad{justify-content:center; align-self:center; gap:clamp(5px,1.6vh,12px)}
+      .keys{grid-template-columns:repeat(3,1fr); gap:clamp(5px,1.4vh,10px)}
+      .key.k-ge{grid-column:auto; order:1}
+      .key.k-0{order:2}
+      .key.k-undo{order:3}
+      .key.k-call{grid-column:span 3; order:4}
+      .verdict{--vFs:min(22vw, 20vh, 150px)}
+      .say{font-size:clamp(12px, 2.6vh, 17px)}
+      .resLine{font-size:clamp(13px, 3vh, 20px)}
+      .hint{font-size:clamp(13px, 2.8vh, 17px)}
+      .oppMeta b{font-size:clamp(15px, 3vh, 22px)}
+      .artText{font-size:clamp(22px, 5vh, 34px)}
     }
-    @media (min-width:900px) and (max-width:1199px) and (min-height:600px){
-      .diceStrip{gap:8px}
-      .diceStrip .die, .meBlock .die{--d:44px}
-      .affName{display:none}
-    }
-    @media (min-width:900px) and (min-height:600px) and (max-height:820px){
-      .cup{display:none}
-      .ruleMini{font-size:12px}
-    }
-    /* 较矮的手机竖屏（如 360×740）：再紧凑一些 */
-    @media (max-width:599px) and (max-height:800px){
-      .topBtn, .scoreBox{height:36px; min-height:36px}
-      .scoreBox b{font-size:19px}
-      .bubble{min-height:30px; font-size:12px; padding:4px 9px}
-      .meBlock .die, .meBlock .diceStrip{--d:34px}
-      .swapBtn{height:28px; padding:0 8px}
-      .swapBtn::before{inset:-5px -2px}
-      .bidBox{padding:4px 8px 6px}
-      .bidMain{min-height:30px}
-      .bidText{font-size:22px}
-      .log{min-height:30px}
-      .hint{min-height:34px}
-      .key{min-height:40px; font-size:18px}
-      .key.face{min-height:42px}
-      .act{min-height:38px}
-      .bigBtn{min-height:44px; font-size:17px}
-      .keypad{gap:5px}
-    }
-    @media (prefers-reduced-motion: reduce){
-      *{animation:none !important; transition:none !important}
+    @media (orientation:landscape) and (min-width:600px) and (max-height:430px){
+      .top{min-height:40px}
+      .tb{height:40px; min-width:40px}
+      .say{-webkit-line-clamp:1}
+      .opp{row-gap:2px}
+      .center{gap:2px}
+      .bubble{padding:6px 14px}
     }
   </style>
 </head>
 <body>
-  <div class="board" id="board">
-    <div class="topbar">
-      <button class="topBtn" id="backBtn" title="重开这一场（会重新发骰子）"><span class="ic">⟲</span>重开</button>
-      <button class="scoreBox" id="scoreBox" title="积分：对手每输一颗骰子 +8，你每输一颗 −6；每场从 100 开始，只是记分，不影响胜负。点击查看说明">
-        <small>积分 ⓘ</small><b id="score">100</b>
-      </button>
-      <button class="topBtn" id="rulesBtn" title="查看规则"><span class="ic">📖</span>规则</button>
-      <button class="topBtn" id="gearBtn" title="设置"><span class="ic">⚙</span>设置</button>
-    </div>
+  <div class="app" id="app">
+    <header class="top">
+      <button class="tb" id="restartBtn" title="重开：胜局和积分清零" aria-label="重开">⟲<small>重开</small></button>
+      <span class="artText" data-text="大话骰" role="img" aria-label="大话骰">大话骰</span>
+      <div class="score" title="积分：赢一轮 +3，输一轮 −2"><small>积分</small><b id="score">100</b></div>
+      <button class="tb" id="gearBtn" title="设置" aria-label="设置">⚙</button>
+    </header>
 
-    <div class="main">
-      <div class="left">
-        <div class="pblock oppBlock" id="oppBlock">
-          <div class="avWrap">
-            <div class="avatar" id="oppAvatar" data-mood="idle"><img id="oppImg" alt="" draggable="false" /></div>
-            <span class="moodTag" id="moodTag"></span>
-            <span class="heartPop" id="heartPop"></span>
-          </div>
-          <div class="pinfo">
-            <div class="pname"><b id="oppName">对手</b><span class="ptype" id="oppType"></span><button class="swapBtn" id="swapBtn" type="button" title="换一位角色陪你玩" aria-label="换角色"><span class="ic">⇄</span>换角色</button></div>
-            <span class="aff" id="affBox" title="好感度：你每赢一轮 +2，赢下整场 +10，输掉整场也有 +3 陪伴奖励。保存在本机。"><span id="affLv">💗 Lv.1</span><span class="affBar"><i id="affFill"></i></span><span class="affName" id="affName"></span></span>
-            <span class="pill" id="aiStatePill">观察中</span>
-          </div>
-          <div class="badgeWrap"><div class="badge" id="aiDiceCount">5</div><small>剩余骰子</small></div>
-          <div class="bubble" id="bubble" aria-live="polite"><span id="bubbleText"></span></div>
+    <main class="table" id="table">
+      <section class="opp" id="oppBox">
+        <div class="oppMeta">
+          <b id="oppName">夏小柚</b>
+          <span class="aff" id="affBox"><span id="affLv">💗1</span><span class="affBar"><i id="affFill"></i></span></span>
+          <button class="swapBtn" id="swapBtn" type="button" aria-label="换角色">⇄ 换角色</button>
+        </div>
+        <div class="oppDice" id="oppDice">
           <div class="diceStrip" id="aiDice"></div>
+          <div class="cup" id="cup" aria-label="骰盅"></div>
         </div>
-
-        <div class="artTitle" id="artTitle" role="img" aria-label="大话骰"><span class="artRow" aria-hidden="true"><span class="artText artBig" data-text="大话骰">大话骰</span></span></div>
-
-        <div class="pblock meBlock" id="meBlock">
-          <div class="avWrap"><div class="avatar" title="你">🙂</div></div>
-          <div class="pinfo">
-            <b>你</b>
-            <span class="pill" id="turnPill">回合：你</span>
-          </div>
-          <div class="badgeWrap"><div class="badge" id="myDiceCount">5</div><small>剩余骰子</small></div>
-          <div class="diceStrip" id="myDice"></div>
+        <div class="avWrap">
+          <div class="avatar" id="oppAvatar" data-mood="idle"><img id="oppImg" alt="" draggable="false" /></div>
+          <span class="badge" id="aiWins" title="她赢的轮数">0</span>
+          <span class="heartPop" id="heartPop"></span>
         </div>
-      </div>
+        <div class="say" id="say" aria-live="polite"><span id="sayText"></span></div>
+      </section>
 
-      <div class="mid">
-        <div class="cup" aria-hidden="true"></div>
-        <div class="bidBox">
-          <div class="bidHead"><span id="roundLbl">第 1 轮</span><span class="artText artMini" aria-hidden="true" data-text="大话骰">大话骰</span><span class="turnLbl" id="turnLbl">轮到你叫</span></div>
-          <div class="bidMain"><span class="bidWho" id="bidWho"></span><span class="bidText none" id="bidText">还没有人叫</span></div>
-          <div class="tableInfo" id="tableInfo">场上共 <b>10</b> 颗骰子</div>
+      <section class="center">
+        <div class="bubble" id="bubble" aria-live="polite">
+          <div class="bidShow" id="bidShow"></div>
+          <div class="resLine" id="resLine"></div>
         </div>
-        <div class="ruleMini" id="ruleMini"></div>
-        <div class="log" id="log"></div>
-      </div>
+        <div class="hint" id="hint" role="status"></div>
+        <div class="verdict" id="verdict" aria-live="assertive"></div>
+      </section>
 
-      <div class="right" id="rightPanel">
-        <div class="keypad" id="keypad">
-          <div class="selectBar">
-            <div class="selRow"><span class="selTitle">你要叫</span><span class="selValue empty" id="selValue">请选数量和点数</span></div>
-            <div class="hint" id="selHint"></div>
-          </div>
-          <div class="padLbl">数量（场上至少有几个）</div>
-          <div class="pad qty" id="numPad" aria-label="数量"></div>
-          <div class="padLbl">点数</div>
-          <div class="pad faces" id="facePad" aria-label="点数"></div>
-          <div class="tools">
-            <button class="act" id="minRaiseBtn" title="自动选出比当前叫点大一级的叫法">最小加注</button>
-            <button class="act" id="undoBtn" title="撤销上一次选择（可多步）">撤销</button>
-            <button class="act" id="clearBtn" title="清空数量和点数">清空</button>
-          </div>
-          <div class="row2">
-            <button class="bigBtn bid" id="bidBtn">叫（加注）</button>
-            <button class="bigBtn call" id="callBtn" title="不相信对方的叫点：亮牌数一数">开（不信）</button>
-          </div>
-          <button class="act danger" id="revealBtn" hidden title="调试用：显示双方骰子">偷看（调试）</button>
+      <section class="me" id="meBox">
+        <div class="avWrap">
+          <div class="avatar" title="你">🙂</div>
+          <span class="badge" id="myWins" title="你赢的轮数">0</span>
         </div>
+        <div class="diceStrip" id="myDice"></div>
+      </section>
+    </main>
 
-        <div class="settle" id="settle" hidden aria-live="polite">
-          <div class="stTitle" id="stTitle"></div>
-          <div class="stLine" id="stLine"></div>
-          <div class="stDice" id="stMy"></div>
-          <div class="stDice" id="stAi"></div>
-          <div class="stCount" id="stCount"></div>
-          <div class="stLine" id="stVerdict"></div>
-          <div class="stLoss" id="stLoss"></div>
-          <div class="stNext" id="stNext"></div>
-          <div class="legend"><span><span class="lg c"></span>金框＝计入的骰子</span><span><span class="lg w"></span>粉框＝万能 1 点</span></div>
-          <button class="bigBtn primary" id="continueBtn">继续 ▶</button>
-          <button class="bigBtn ghost" id="settleAgainBtn" hidden>再来一局</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 对手选择 -->
-  <div class="modal" id="selectModal" role="dialog" aria-modal="true" aria-labelledby="selTitleH">
-    <div class="sheet selectSheet">
-      <button class="topBtn sheetClose" id="selectClose" title="关闭（不换）" aria-label="关闭">✕</button>
-      <h2 id="selTitleH">换角色</h2>
-      <p>四位小姐姐陪你玩大话骰。赢一轮她会夸你、好感 +2💗；赢下整场，她要接受一个可爱的小惩罚～</p>
-      <p class="sub" id="selNote" style="font-size:12px;color:var(--muted);margin:0"></p>
-      <div class="charGrid" id="charGrid"></div>
-      <div class="btnRow"><button class="bigBtn ghost" id="selectCancel">取消，不换</button></div>
-    </div>
-  </div>
-
-  <!-- 规则 -->
-  <div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesH">
-    <div class="sheet rules">
-      <h2 id="rulesH">📖 大话骰怎么玩</h2>
-      <ol>
-        <li>你和对手<b>各 5 颗骰子</b>，只能看到自己的。轮流<b>叫</b>：“场上（双方合计）至少有 <b>N 个 X 点</b>”。<br/><span class="eg">操作：选数量 + 选点数 → 点「叫」。</span></li>
-        <li>后叫的必须<b>更大</b>：数量更多；或数量相同、点数更大。<br/><span class="eg">例：3 个 2 点 → 可叫 3 个 4 点、4 个 2 点；1 点在同数量里<b>最小</b>（3 个 1 点 &lt; 3 个 2 点）。</span></li>
-        <li><b>1 点万能</b>（可在设置里关闭）：叫 2~6 点时，1 点也算进去；叫 1 点时只数 1 点。</li>
-        <li>不相信对方就点<b>「开」</b>：亮出双方骰子数一数。<b>够数</b> → 叫的人对，<b>开的人输一颗骰子</b>；<b>不够</b> → <b>叫的人输一颗</b>。</li>
-        <li>每轮重新摇骰，<b>本轮赢家先叫下一轮</b>。谁的骰子先输光，谁输掉整场。</li>
-        <li>顶部<b>积分</b>只是记分：对手输一颗 +8，你输一颗 −6，每场从 100 开始。</li>
-      </ol>
-      <div class="btnRow"><button class="bigBtn primary" id="rulesOk">知道了</button></div>
-    </div>
+    <aside class="pad" id="pad">
+      <div class="keys" id="keys" aria-label="键盘：数量 → 个 → 点数"></div>
+      <button class="peek" id="peekBtn" hidden>偷看（调试）</button>
+    </aside>
   </div>
 
   <!-- 设置 -->
   <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="setH">
     <div class="sheet">
-      <button class="topBtn sheetClose" id="closeSettings" title="关闭">✕</button>
-      <h2 id="setH">⚙ 设置</h2>
-      <div class="setRow">
-        <label><input type="checkbox" id="wildOnes" checked /> 1 点为万能（推荐）</label>
-        <div class="sub" id="wildNote">叫 2~6 点时 1 点也算；叫 1 点时只算 1 点。本轮已经有人叫过时，改动从下一轮起生效。</div>
+      <button class="xBtn" id="closeSettings" aria-label="关闭">✕</button>
+      <h2 id="setH">设置</h2>
+      <div class="row">
+        <div>难度</div>
+        <div class="seg" id="levelSeg" role="group" aria-label="难度">
+          <button type="button" data-level="easy" aria-pressed="false">初级</button><button type="button" data-level="normal" aria-pressed="true">中级</button><button type="button" data-level="hard" aria-pressed="false">高级</button>
+        </div>
       </div>
-      <div class="setRow">
-        <div style="font-weight:700">对手爱“开”程度（质疑阈值）：<span id="aiAggroVal">45</span>%</div>
-        <input type="range" id="aiAggro" min="10" max="90" value="45" aria-label="对手质疑阈值" />
-        <div class="sub">数值越高，对手越容易「开」你的叫点。默认 45%。</div>
+      <div class="row">
+        <div>1 点万能<small id="wildNote">叫 2–6 时 1 点也算；叫 1 只算 1 点</small></div>
+        <label class="switch"><input type="checkbox" id="wildOnes" checked aria-label="1 点万能" /><span></span></label>
       </div>
-      <div class="btnRow">
-        <button class="bigBtn ghost" id="rulesAgainBtn">📖 规则说明</button>
+      <div class="row">
+        <div>帮助</div>
+        <button class="sBtn" id="helpBtn" aria-expanded="false">规则</button>
       </div>
-      <div class="btnRow"><button class="bigBtn primary" id="settingsDone">完成</button></div>
+      <p class="help" id="helpBox" hidden>每人 5 颗骰子，猜所有人骰子里某个点数的总数，只能往上叫，一般情况下 1 可以当作任意点数。右上角是你的积分。</p>
+    </div>
+  </div>
+
+  <!-- 换角色 -->
+  <div class="modal" id="selectModal" role="dialog" aria-modal="true" aria-labelledby="selH">
+    <div class="sheet selSheet">
+      <button class="xBtn" id="selectClose" aria-label="关闭">✕</button>
+      <h2 id="selH">换角色</h2>
+      <p class="note">换人后胜局和积分重新计，好感会保留</p>
+      <div class="charGrid" id="charGrid"></div>
     </div>
   </div>
 
   <!-- 重开确认 -->
   <div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="cfH">
-    <div class="sheet" style="max-width:360px">
-      <h2 id="cfH">重开这一场？</h2>
-      <p>当前这一场的进度会清空，双方重新拿 5 颗骰子。</p>
+    <div class="sheet" style="max-width:330px">
+      <h2 id="cfH">重开？</h2>
+      <p class="note" style="font-size:14px">胜局和积分清零</p>
       <div class="btnRow">
-        <button class="bigBtn ghost" id="confirmCancel">取消</button>
-        <button class="bigBtn call" id="confirmOk">重开</button>
+        <button class="sBtn" id="confirmCancel">取消</button>
+        <button class="sBtn primary" id="confirmOk">重开</button>
       </div>
     </div>
   </div>
 
-  <!-- 对局中换角色确认 -->
-  <div class="modal" id="swapConfirmModal" role="dialog" aria-modal="true" aria-labelledby="swH">
-    <div class="sheet" style="max-width:380px">
-      <h2 id="swH">换成<span id="swName"></span>？</h2>
-      <p>这一场已经开始了，<b>换角色会重新开始一场</b>：双方重新拿 5 颗骰子，积分回到 100。好感和战绩会保留。</p>
-      <div class="btnRow">
-        <button class="bigBtn ghost" id="swapCancel">取消，继续这一场</button>
-        <button class="bigBtn call" id="swapOk">换角色并重开</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 整场结果 -->
-  <div class="modal" id="overModal" role="dialog" aria-modal="true" aria-labelledby="overTitle">
-    <div class="sheet overSheet">
-      <div class="overHead">
-        <div class="avWrap"><div class="avatar" id="overAvatar" data-mood="idle"><img id="overImg" alt="" draggable="false" /></div></div>
+  <!-- 小惩罚 -->
+  <div class="modal" id="penModal" role="dialog" aria-modal="true" aria-labelledby="penTitle">
+    <div class="sheet">
+      <div class="penHead">
+        <div class="avWrap"><div class="avatar" id="penAvatar" data-mood="shy"><img id="penImg" alt="" draggable="false" /></div></div>
         <div>
-          <h2 class="overTitle" id="overTitle"></h2>
-          <div class="overSub" id="overSub"></div>
-          <div class="overAff" id="overAff"></div>
+          <div class="penTitle" id="penTitle"></div>
+          <div class="penSub" id="penSub"></div>
         </div>
       </div>
-      <div class="overSay" id="overSay"></div>
-      <div class="penBox" id="penBox" hidden>
-        <div class="penHead"><span id="penName"></span><button class="act penSkip" id="penSkip">跳过 ⏭</button></div>
-        <ol id="penLines"></ol>
-      </div>
-      <div class="btnRow">
-        <button class="bigBtn primary" id="againBtn">再来一局</button>
-        <button class="bigBtn ghost" id="changeBtn">换角色</button>
-      </div>
-      <div class="btnRow"><button class="act" id="viewBoardBtn" style="flex:1">看看牌桌</button></div>
+      <ol class="penLines" id="penLines"></ol>
+      <div class="btnRow"><button class="sBtn" id="penBtn">跳过</button></div>
     </div>
   </div>
 
+  <div class="mask" id="mask" aria-hidden="true"></div>
   <div class="toast" id="toast"></div>
 
 <script>
 (() => {
-  // ---------- helpers ----------
-  const $ = (sel) => document.querySelector(sel);
-  const logEl = $("#log");
-  const toastEl = $("#toast");
+  // ---------- 基础 ----------
+  const $ = (s) => document.querySelector(s);
   const QS = new URLSearchParams(location.search);
   const DEBUG = QS.get("debug") === "1";
   const TEST = DEBUG || QS.get("test") === "1";
 
-  // 表现层专用随机数（台词、惩罚抽取）。不使用 Math.random，
-  // 以保证游戏逻辑（掷骰、电脑决策）的随机序列与原版完全一致。
+  // =====================================================================
+  //  可调整点（集中配置）。v3 定稿取值，依据 ref/video_spec.md。
+  //  对应逻辑见下方「输入」「她叫点」「结算展示」「计分」「难度」各段。
+  // =====================================================================
+  const UI = {
+    // ---- 输入方式：计算器式键盘，数量 → 个 → 点数，按完点数自动提交 ----
+    input: {
+      maxQty: 10,            // 数量上限（双方共 10 颗）。数量可输两位：先按 1 再按 0 = 10
+      autoSubmit: true,      // 按完点数立即提交（无「叫」按钮）
+      lockImpossible: true   // 把“结构上不可能”的键置灰：数量首位 0、超过上限的第二位、点数阶段的 0/7/8/9
+    },
+    // ---- 她叫点的节奏 ----
+    ai: {
+      thinkMs: [1000, 1500], // 她想多久才开始出字（毫秒，区间内随机）
+      typeStepMs: 260        // 逐字出现的间隔：3 → 3个 → 3个⚅
+    },
+    // ---- 结算展示（开牌） ----
+    settle: {
+      artDelayMs: 800,       // 骰盅揭开后多久出现「胜利 / 失败」大字
+      sumTpl: "共 {cnt} 个{face}",   // 气泡下一行小字；占位符 {cnt}{face}{qty}
+      highlight: "mark",     // "mark" 计入金框、万能 1 粉框“万”、其余变淡 | "markNoDim" 只加框 | "none"
+      autoMs: 4000,          // 结算停留多久后自动进入下一轮
+      tapLockMs: 500,        // 开牌后这段时间内点击无效（防连点直接跳过）；之后点任意处立即继续
+      reactDelayMs: 1100     // 她先说“被开 / 开你”，隔多久再说这一轮输赢的反应
+    },
+    // ---- 计分 ----
+    score: {
+      badge: "wins",         // 头像旁黑色圆徽："wins" 各自赢的轮数 | "hidden"
+      show: true,            // 顶部是否显示积分
+      start: 100,            // 积分初始值（开局 / 重开 / 换角色）
+      win: 3,                // 玩家赢一轮 +3
+      lose: -2,              // 玩家输一轮 −2
+      floor: 0,              // 积分下限；null = 不设
+      starter: "ai"          // 每轮谁先叫："ai" 总是她 | "me" 总是玩家 | "winner" 上轮赢家 | "loser" 上轮输家
+    },
+    // ---- 小惩罚 ----
+    penalty: {
+      every: 5,              // 玩家每累计赢几轮触发一次
+      lineMs: 1300,          // 惩罚台词逐句出现的间隔
+      autoCloseMs: 2500      // 最后一句出现后多久自动结束（随时可点「跳过」）
+    }
+  };
+
+  // 难度 → 电脑参数（设置里选择，记住在本机）
+  //   callTh  她“开”的门槛：估计你的叫点成立概率 + 随机抖动 < callTh 时开
+  //   jitter  上面那个判断的随机抖动幅度（±）
+  //   target  她加注时偏好的“自己叫点成立概率”，越低越爱吹牛
+  //   jump    每多加 1 个数量的惩罚（越大越倾向小步加注）
+  //   noise   加注选择的随机扰动（越大越随意）
+  //   readBid 高级：假设你叫的点数你手里多有几颗（用于她挑加注点数）
+  //   readCall 高级：判断要不要开你时，同样假设你手里有几颗你叫的点数（更少被虚张声势之外的正常叫点骗开）
+  const AI_LEVELS = {
+    easy:   { label:"初级", callTh:0.18, jitter:0.25, target:0.33, jump:0.05, noise:0.35, readBid:0, readCall:0 },
+    normal: { label:"中级", callTh:0.45, jitter:0.05, target:0.55, jump:0.15, noise:0.03, readBid:0, readCall:0 },   // = 旧版电脑参数
+    hard:   { label:"高级", callTh:0.55, jitter:0.02, target:0.62, jump:0.15, noise:0.01, readBid:1, readCall:1 }
+  };
+
+  // 游戏逻辑随机数（掷骰、电脑决策）：默认 Math.random；测试模式可用 ?seed= 或 __dhs.setSeed() 固定
+  function mulberry32(a){
+    let s = a >>> 0;
+    return function(){
+      s |= 0; s = s + 0x6D2B79F5 | 0;
+      let t = Math.imul(s ^ s >>> 15, 1 | s);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  let rng = Math.random;
+  if(TEST && QS.has("seed") && /^\d+$/.test(QS.get("seed"))) rng = mulberry32(Number(QS.get("seed")));
+  // 表现层随机数（台词、思考时长），与游戏逻辑分开
   let fxSeed = (Date.now() ^ 0x9e3779b9) >>> 0;
   function fxRand(){
     fxSeed = (fxSeed + 0x6D2B79F5) >>> 0;
@@ -869,37 +559,23 @@
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
+  const rndInt = (a,b) => Math.floor(rng()*(b-a+1))+a;
 
-  // 统一管理定时器：重开 / 新一场时全部清掉（修复 B7）
+  // 定时器统一管理：重开 / 换人 / 下一轮时清掉
   const timers = new Set();
-  function later(fn, ms){
-    const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
-    timers.add(id);
-    return id;
-  }
+  function later(fn, ms){ const id = setTimeout(()=>{ timers.delete(id); fn(); }, ms); timers.add(id); return id; }
   function clearTimers(){ timers.forEach(clearTimeout); timers.clear(); }
 
-  function log(msg, cls="sys"){
-    const p = document.createElement("p");
-    p.className = cls;
-    p.textContent = msg;
-    logEl.appendChild(p);
-    logEl.scrollTop = logEl.scrollHeight;
-  }
   let toastTimer = 0;
   function toast(msg, ms=1800){
-    toastEl.textContent = msg;
-    toastEl.classList.remove("show"); void toastEl.offsetWidth;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);                       // 修复 S4：只保留最新一条的定时器
-    toastTimer = setTimeout(()=>toastEl.classList.remove("show"), ms);
+    const el = $("#toast");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=> el.classList.remove("show"), ms);
   }
-  function rndInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 
-  // ---------- 本地存储（file:// / 隐私模式不可用时退回内存） ----------
+  // ---------- 本地存储（不可用时退回内存） ----------
   const store = (() => {
-    const mem = {};
-    let ok = false;
+    const mem = {}; let ok = false;
     try { const k="__dhs_probe"; localStorage.setItem(k,"1"); localStorage.removeItem(k); ok = true; } catch(e) { ok = false; }
     return {
       get(k){
@@ -909,16 +585,15 @@
       set(k,v){ mem[k] = v; if(ok){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} } }
     };
   })();
-  const SAVE_KEY = "dahuashai_heart_v1";
+  const SAVE_KEY = "dahuashai_heart_v1";       // 沿用旧版存档：好感度与上次角色不丢
   const save = (() => {
     const s = store.get(SAVE_KEY);
-    const base = { last:null, rulesSeen:false, chars:{}, wild:true, aggro:45 };
+    const base = { last:null, chars:{}, wild:true, level:"normal" };
     if(s && typeof s === "object"){
       if(typeof s.last === "string") base.last = s.last;
-      base.rulesSeen = !!s.rulesSeen;
       if(s.chars && typeof s.chars === "object") base.chars = s.chars;
       if(typeof s.wild === "boolean") base.wild = s.wild;
-      if(typeof s.aggro === "number" && s.aggro>=10 && s.aggro<=90) base.aggro = s.aggro;
+      if(typeof s.level === "string" && ["easy","normal","hard"].includes(s.level)) base.level = s.level;
     }
     return base;
   })();
@@ -931,42 +606,23 @@
 
   // ---------- 骰面 ----------
   const PIPS = {1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-  function pipsHTML(v){
-    let h = '<span class="pips">';
-    for(let i=0;i<9;i++) h += PIPS[v].includes(i) ? '<i class="p"></i>' : '<i></i>';
-    return h + '</span>';
-  }
   function dieHTML(v, cls=""){
     if(!v) return `<span class="die hidden ${cls}">?</span>`;
-    return `<span class="die ${v===1||v===4?"r":""} ${cls}" aria-label="${v}点">${pipsHTML(v)}</span>`;
+    let h = '<span class="pips">';
+    for(let i=0;i<9;i++) h += PIPS[v].includes(i) ? '<i class="p"></i>' : '<i></i>';
+    return `<span class="die ${v===1||v===4?"r":""} ${cls}" aria-label="${v}点">${h}</span></span>`;
   }
-  const bidStr = (b) => `${b.qty} 个 ${b.face} 点`;
+  const bidTxt = (b) => `${b.qty}个${b.face}`;
 
-  // binomial CDF tail: P(X >= k), X~Bin(n,p)
-  function binomTail(n, p, k){
-    if(k<=0) return 1;
-    if(k>n) return 0;
-    let prob = 0;
-    for(let x=k; x<=n; x++){
-      prob += binomPMF(n,p,x);
-    }
-    return Math.max(0, Math.min(1, prob));
-  }
-  function binomPMF(n,p,x){
-    const c = nCk(n,x);
-    return c * Math.pow(p,x) * Math.pow(1-p,n-x);
-  }
-  function nCk(n,k){
-    if(k<0||k>n) return 0;
-    k = Math.min(k, n-k);
-    let res = 1;
-    for(let i=1;i<=k;i++){
-      res = res * (n - k + i) / i;
-    }
-    return res;
+  // 二项分布尾概率 P(X>=k)
+  function nCk(n,k){ if(k<0||k>n) return 0; k = Math.min(k,n-k); let r = 1; for(let i=1;i<=k;i++) r = r*(n-k+i)/i; return r; }
+  function binomTail(n,p,k){
+    if(k<=0) return 1; if(k>n) return 0;
+    let s = 0; for(let x=k;x<=n;x++) s += nCk(n,x)*Math.pow(p,x)*Math.pow(1-p,n-x);
+    return Math.max(0, Math.min(1, s));
   }
 
-  // ---------- 四位对手（原创角色与台词；AI 决策与原版电脑完全相同，只有表现不同） ----------
+  // ---------- 四位对手 ----------
   const IMG = {
     youyou: "data:image/webp;base64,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",
     manlin: "data:image/webp;base64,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",
@@ -978,17 +634,15 @@
       id:"youyou", name:"夏小柚", short:"小柚", type:"可爱型", color:"#e8608a",
       tagline:"元气满满的甜心少女，最爱草莓牛奶，输了会鼓起脸颊",
       lines:{
-        greet:["嗨嗨～我是夏小柚！骰子摇好啦，你先叫吧～","陪小柚玩大话骰！输了不许哭鼻子哦～","今天的幸运数字是……才不告诉你呢！嘿嘿","草莓牛奶喝完啦，元气满格，来吧来吧！"],
+        greet:["嗨嗨～我是夏小柚！骰子摇好啦，小柚先叫咯～","陪小柚玩大话骰！输了不许哭鼻子哦～","今天的幸运数字是……才不告诉你呢！嘿嘿","草莓牛奶喝完啦，元气满格，来吧来吧！"],
         bidSure:["这个嘛，小柚超有把握的！","嘿嘿，我的骰子很争气哦～","叫这个，稳稳的啦！"],
         bidProbe:["嗯……先叫这个试试看～","小柚就叫这个吧，你觉得呢？","试探一下下～"],
         bidBluff:["哼哼，这次我可是认真的哦！","你敢开吗？你敢吗～","小柚才没有吹牛呢！(眨眼)"],
         react:["诶？叫这么多呀……让小柚想想～","唔，你的骰子是不是很好看？","嘿嘿，你是不是在吹牛呀？","哇，好有气势！"],
         gotCalled:["诶？！你要开我？","等、等一下！让我先看看……","呜，被你盯上了……"],
         callYou:["小柚不信！开～","这个太多啦，我要开你！","嘿嘿，抓到你啦，开！"],
-        roundYouWin:["呜哇，被你看穿了！你好厉害～","又输一颗……可是你笑得好开心，好吧好吧～","哼，这轮算你赢！奖励你一颗小心心💗"],
-        roundYouLose:["耶！小柚赢一轮～别灰心哦！","嘿嘿，运气站在我这边～下一轮你肯定行！","这轮归我啦，给你一颗草莓糖打气🍓"],
-        gameYouWin:["呜……小柚的骰子输光啦！愿赌服输～","你也太强了吧！小柚认输，乖乖受罚！"],
-        gameYouLose:["略略略～小柚赢啦！不过你刚才超认真的，再来一局嘛～","嘿嘿，这场归我！下一场换你赢我好不好？","赢你一场啦！别灰心，小柚陪你再来～"]
+        roundYouWin:["呜哇，被你看穿了！你好厉害～","又输一轮……可是你笑得好开心，好吧好吧～","哼，这轮算你赢！奖励你一颗小心心💗"],
+        roundYouLose:["耶！小柚赢一轮～别灰心哦！","嘿嘿，运气站在我这边～下一轮你肯定行！","这轮归我啦，给你一颗草莓糖打气🍓"]
       },
       pens:[
         {icon:"🐱", name:"模仿小猫撒娇", mood:"shy", lines:["那、那我开始了哦……","喵～喵呜～","大赢家～摸摸头好不好嘛～喵～"]},
@@ -1000,21 +654,19 @@
       id:"manlin", name:"沈曼琳", short:"曼琳", type:"性感型", color:"#b33a58",
       tagline:"优雅迷人的调香师，玫瑰与爵士乐的知音，很会读心",
       lines:{
-        greet:["晚上好。我是沈曼琳——陪我摇几轮，别让我无聊哦。","骰盅里藏着秘密，就像人心一样。来吧。","猜猜我手里有什么？……先叫吧，我等你。","赢了我，新香水就让你来取名。"],
+        greet:["晚上好。我是沈曼琳——陪我摇几轮，别让我无聊哦。","骰盅里藏着秘密，就像人心一样。来吧。","猜猜我手里有什么？……这次我先叫。","赢了我，新香水就让你来取名。"],
         bidSure:["这个数，我很笃定。","嗯哼，我从不说没把握的话。","就这个，干脆利落。"],
         bidProbe:["先叫这个，看看你的反应。","随口一叫——你怎么想？","试探而已，别太紧张。"],
         bidBluff:["你看我的眼睛，像在骗你吗？","敢开吗？我可是很真诚的～","这一次，我是认真的。……大概。"],
         react:["有胆量，我喜欢。","你的眼神……在虚张声势吗？","嗯？这个数有点意思。","空气里好像有吹牛的味道呢。"],
         gotCalled:["哦？你要开我？","这么不信任我吗……好吧，亮牌。","胆子不小嘛。"],
         callYou:["这个数太甜了，我不信。开。","抱歉，我要拆穿你了。","嘘——开。"],
-        roundYouWin:["呵……被你看穿了，你比我想的更有意思。","漂亮。这一颗，我心服口服。","你的直觉很敏锐，我开始欣赏你了。"],
-        roundYouLose:["这轮是我的了。别皱眉，皱眉也挺可爱的。","承让～下一轮我等你扳回来。","运气偶尔也会偏心我一下嘛。"],
-        gameYouWin:["……我输了。好吧，愿赌服输，我从不赖账。","被你赢了整场——这份惩罚，我优雅地收下。"],
-        gameYouLose:["这场我先收下了。你认真的样子我很喜欢——再来一局？","赢你一场，别垂头丧气，我还等着被你打败呢。","今晚的赢家是我。不过，下一场谁知道呢？"]
+        roundYouWin:["呵……被你看穿了，你比我想的更有意思。","漂亮。这一轮，我心服口服。","你的直觉很敏锐，我开始欣赏你了。"],
+        roundYouLose:["这轮是我的了。别皱眉，皱眉也挺可爱的。","承让～下一轮我等你扳回来。","运气偶尔也会偏心我一下嘛。"]
       },
       pens:[
         {icon:"🌹", name:"念一段专属情话", mood:"shy", lines:["那……听好了，我只说一遍。","我向来不轻易认输，但如果对手是你，多输几次也无妨。","……好了，脸红的是你，不是我。"]},
-        {icon:"😳", name:"害羞认输宣言", mood:"shy", lines:["我，沈曼琳，正式宣布——","这一场，输得心服口服。","……喂，不许笑。我也是会害羞的。"]},
+        {icon:"😳", name:"害羞认输宣言", mood:"shy", lines:["我，沈曼琳，正式宣布——","这几轮，输得心服口服。","……喂，不许笑。我也是会害羞的。"]},
         {icon:"🎶", name:"哼一段爵士小调", mood:"happy", lines:["那就为你哼一小段吧。","♪ 啦～啦啦～骰子落在你掌心～ 嗯哼～♪","这首歌，送给今晚的赢家。"]}
       ]
     },
@@ -1029,10 +681,8 @@
         react:["嗯，这个叫法很有意思。","让我算一算概率……","你很有勇气呢。","你手里是不是有很多这个点数？"],
         gotCalled:["你要开吗？好，我们一起看看。","嗯……被你质疑了，有点紧张。","好的，亮牌吧。"],
         callYou:["抱歉，我觉得这个数不太可能。开。","按概率来说……我选择开。","这次我想相信自己的计算。开。"],
-        roundYouWin:["你判断得很准，真漂亮。","被你猜中了呀……你观察得很仔细。","这一颗输得心服口服，值得表扬。"],
-        roundYouLose:["这轮我侥幸赢了，你的思路其实很好。","没关系，调整一下呼吸，下一轮会更好。","胜负只是过程，我们继续吧。"],
-        gameYouWin:["……我输了。愿赌服输，我会认真完成的。","你赢得很漂亮。好，请看我的“惩罚”。"],
-        gameYouLose:["这一场我运气好一些。你进步很快，再来一局好吗？","赢了你一场……不过你刚才那几次开，判断很漂亮。","别着急，慢慢来，我会一直陪你练的。"]
+        roundYouWin:["你判断得很准，真漂亮。","被你猜中了呀……你观察得很仔细。","这一轮输得心服口服，值得表扬。"],
+        roundYouLose:["这轮我侥幸赢了，你的思路其实很好。","没关系，调整一下呼吸，下一轮会更好。","胜负只是过程，我们继续吧。"]
       },
       pens:[
         {icon:"💬", name:"认真夸你三句", mood:"happy", lines:["第一，你的判断力非常出色。","第二，你赢了也不骄傲，很有风度。","第三，和你玩的时候，时间过得特别快。"]},
@@ -1044,7 +694,7 @@
       id:"shuying", name:"林疏影", type:"古典型", short:"疏影", color:"#3f8a76",
       tagline:"江南烟雨中走来的女子，擅诗词与古琴，说话文绉绉",
       lines:{
-        greet:["疏影见过君。闲来无事，可愿与我掷骰一局？","春风十里，不如与君摇骰一盅。请——","窗外梅花初开，与君小戏几轮，也算一桩雅事。","君来了。茶已煮好，君先请叫。"],
+        greet:["疏影见过君。闲来无事，可愿与我掷骰一局？","春风十里，不如与君摇骰一盅。请——","窗外梅花初开，与君小戏几轮，也算一桩雅事。","君来了。茶已煮好，疏影先叫，君且听。"],
         bidSure:["此数，疏影心中有底。","落子无悔，叫点亦然。","君请接招。"],
         bidProbe:["先叫一个，探探君的虚实。","疏影浅叫一声，君意下如何？","姑且如此。"],
         bidBluff:["疏影从不妄言……君信否？","君若不信，开便是了。","此言出自肺腑。（以扇掩面）"],
@@ -1052,9 +702,7 @@
         gotCalled:["君要开我？……也罢，亮盅。","被君看破了吗？","君好眼力，且看。"],
         callYou:["此数太过，疏影不信。开。","恕疏影直言——开！","君这一手，怕是虚的。开。"],
         roundYouWin:["君之慧眼，似能看透人心。","输与君，疏影心甘情愿。","一招制胜，宛若行云流水，妙哉。"],
-        roundYouLose:["承让了。胜负如花开花落，君莫挂怀。","此轮疏影侥幸，君再来便是。","风有起落，下一轮定是君的。"],
-        gameYouWin:["疏影骰尽……愿赌服输，绝不推辞。","君胜了。疏影听凭发落。"],
-        gameYouLose:["此场疏影侥幸。长风破浪会有时，君再来一局？","承让承让～君莫灰心，疏影为君再煮一壶茶。","山重水复疑无路，柳暗花明又一村。再战可好？"]
+        roundYouLose:["承让了。胜负如花开花落，君莫挂怀。","此轮疏影侥幸，君再来便是。","风有起落，下一轮定是君的。"]
       },
       pens:[
         {icon:"📜", name:"念一首古风小诗", mood:"shy", lines:["那疏影便献丑了——","「青灯一盏夜微凉，与君掷骰话短长。」","「输得三分心欢喜，赢来一笑胜春光。」"]},
@@ -1063,872 +711,574 @@
       ]
     }
   ];
+  // v3 新增台词：连输调侃+鼓励、小惩罚开场
+  const EXTRA = {
+    youyou:{
+      streak:["嘿嘿，小柚连赢啦～别急，深呼吸，下一轮你肯定行！","又是小柚赢～要不要小柚偷偷给你加油？加油加油！","连输也没关系啦，小柚觉得你马上就要翻盘了～"],
+      penIntro:["呜……被你赢了 5 轮！愿赌服输～","你也太强了吧！小柚乖乖受罚！"]
+    },
+    manlin:{
+      streak:["手气有点冷？别急，好戏总在后头。","我赢得有点多了……你要不要换个思路？我等你。","连着输给我，心情不好了？来，下一轮我看好你。"],
+      penIntro:["赢我 5 轮了……好吧，愿赌服输。","被你赢了这么多——这份惩罚，我优雅地收下。"]
+    },
+    zhiwei:{
+      streak:["别灰心，先数数自己手里有几个，再估一估我的。","运气暂时在我这边，你的判断其实越来越准了。","慢一点没关系，下一轮试试大胆开我？"],
+      penIntro:["你已经赢我 5 轮了。愿赌服输，我会认真完成的。","赢得很漂亮。好，请看我的“惩罚”。"]
+    },
+    shuying:{
+      streak:["君莫心急，胜负如潮，总有回转之时。","疏影连胜，惭愧惭愧～君再来，必能扳回。","山重水复疑无路，柳暗花明又一村。君加油。"],
+      penIntro:["君已胜疏影五轮……愿赌服输，绝不推辞。","君胜了。疏影听凭发落。"]
+    }
+  };
+  CHARS.forEach(c => Object.assign(c.lines, EXTRA[c.id] || {}));
   const byId = (id) => CHARS.find(c => c.id === id);
   const LV_NAMES = ["初次见面","渐渐熟悉","聊得来","好朋友","心有灵犀","知己","形影不离","命中注定"];
   const PER_LV = 20;
   const lvOf = (aff) => Math.min(LV_NAMES.length, Math.floor(aff / PER_LV) + 1);
-  const MOOD_TAG = { think:"💭", happy:"✨", shy:"💗", smug:"😏" };
 
-  // ---------- game state ----------
+  // ---------- 状态 ----------
+  const DICE = 5, TOTAL = 10, STREAK_EVERY = 3;
   const state = {
-    myDiceLeft: 5,
-    aiDiceLeft: 5,
-    myDice: [],
-    aiDice: [],
-    currentBid: null,   // {qty, face, by: "me"|"ai"}
-    turn: "me",         // who acts now: "me" | "ai" | "none"
-    phase: "select",    // "select" | "play" | "resolving" | "over"
-    selecting: { qty: 0, face: 0 },
-    undoStack: [],
+    myDice: [], aiDice: [],
+    currentBid: null,          // {qty, face, by:"me"|"ai"}
+    turn: "ai",                // "me" | "ai"
+    phase: "play",             // "play" | "resolving" | "penalty"
+    input: { qty:"", stage:"qty" },   // 玩家输入：qty 为已输数字串；stage "qty" 输数量中 / "face" 已按「个」等点数
+    typing: null,              // 她逐字叫点时气泡里的半成品（HTML）
     round: 1,
-    wildOnes: save.wild,       // 本轮实际使用的规则
-    wildSetting: save.wild,    // 设置里的值（下一轮生效）
-    aiCallThreshold: save.aggro/100, // probability below which AI calls
-    score: 100,
-    // 记住上次选的角色；从没选过 / 存储不可用 / 内容无效时默认第一位（夏小柚）
+    wins: { me:0, ai:0 },
+    settled: 0,                // 已结算轮数
+    loseStreak: 0,
+    score: UI.score.start,
+    wildOnes: save.wild, wildSetting: save.wild,
+    level: AI_LEVELS[save.level] ? save.level : "normal",
     opp: (typeof save.last === "string" && byId(save.last)) ? save.last : CHARS[0].id,
     settle: null,
-    started: false
+    penaltyDue: false,
+    stats: { aiBids:[], aiCalls:0, aiRaises:0, aiOpens:0, illegalAi:0 }   // 测试统计：她每次叫点 {prev,bid}
   };
   const opp = () => byId(state.opp) || CHARS[0];
+  const lvl = () => AI_LEVELS[state.level] || AI_LEVELS.normal;
 
-  // ---------- UI build ----------
-  const numPad = $("#numPad");
-  for(let n=1; n<=10; n++){
-    const b = document.createElement("button");
-    b.className = "key qty";
-    b.dataset.qty = String(n);
-    b.innerHTML = `${n}<small>个</small>`;
-    b.setAttribute("aria-label", `${n} 个`);
-    b.addEventListener("click", ()=>onQtyKey(n));
-    numPad.appendChild(b);
+  // ---------- 规则 ----------
+  function isBidHigher(nb, ob){
+    if(!ob) return true;
+    if(nb.qty > ob.qty) return true;
+    if(nb.qty === ob.qty && nb.face > ob.face) return true;
+    return false;
   }
-  const facePad = $("#facePad");
-  for(let f=1; f<=6; f++){
-    const b = document.createElement("button");
-    b.className = "key face";
-    b.dataset.face = String(f);
-    b.innerHTML = `${dieHTML(f)}<span class="fl">${f}点</span>`;
-    b.setAttribute("aria-label", `${f} 点`);
-    b.addEventListener("click", ()=>onFaceKey(f));
-    facePad.appendChild(b);
+  // 1 点万能：叫 2~6 时 1 点也算；叫 1 时只算 1 点（与旧版计数完全一致）
+  function countForBid(bid, myDice, otherDice){
+    const all = myDice.concat(otherDice);
+    let cnt = 0;
+    if(bid.face === 1){ for(const v of all) if(v===1) cnt++; }
+    else if(state.wildOnes){ for(const v of all) if(v===bid.face || v===1) cnt++; }
+    else { for(const v of all) if(v===bid.face) cnt++; }
+    return { cnt, ok: cnt >= bid.qty };
   }
-  const qtyBtns = Array.from(numPad.children);
-  const faceBtns = Array.from(facePad.children);
-
-  $("#undoBtn").addEventListener("click", undo);
-  $("#clearBtn").addEventListener("click", clearSelect);
-  $("#minRaiseBtn").addEventListener("click", pickMinRaise);
-  $("#bidBtn").addEventListener("click", playerBid);
-  $("#callBtn").addEventListener("click", playerCall);
-  $("#continueBtn").addEventListener("click", onContinue);
-  $("#settleAgainBtn").addEventListener("click", ()=> resetGame());
-  if(DEBUG){
-    $("#revealBtn").hidden = false;
-    $("#revealBtn").addEventListener("click", ()=> {
-      toast(`你：${state.myDice.join(" ")}　${opp().short}：${state.aiDice.join(" ")}`, 2000);
-    });
-  }
-
-  $("#backBtn").addEventListener("click", ()=>{
-    if(state.phase === "over"){ resetGame(); return; }
-    openModal("confirmModal");
-  });
-  $("#confirmOk").addEventListener("click", ()=>{ closeModal("confirmModal"); resetGame(); });
-  $("#confirmCancel").addEventListener("click", ()=> closeModal("confirmModal"));
-  $("#scoreBox").addEventListener("click", ()=>
-    toast("积分：对手每输一颗骰子 +8，你每输一颗 −6。每场从 100 开始，只是记分，不影响胜负。", 3600));
-  $("#rulesBtn").addEventListener("click", ()=> openModal("rulesModal"));
-  $("#rulesOk").addEventListener("click", closeRules);
-  $("#gearBtn").addEventListener("click", ()=> openModal("settingsModal"));
-  $("#closeSettings").addEventListener("click", ()=> closeModal("settingsModal"));
-  $("#settingsDone").addEventListener("click", ()=> closeModal("settingsModal"));
-  $("#rulesAgainBtn").addEventListener("click", ()=>{ closeModal("settingsModal"); openModal("rulesModal"); });
-  $("#swapBtn").addEventListener("click", ()=> openSelect());
-  $("#selectClose").addEventListener("click", ()=> closeModal("selectModal"));
-  $("#selectCancel").addEventListener("click", ()=> closeModal("selectModal"));
-  // 点弹层外的暗色背景也等于取消
-  $("#selectModal").addEventListener("click", (e)=>{ if(e.target === e.currentTarget) closeModal("selectModal"); });
-  $("#swapCancel").addEventListener("click", cancelSwap);
-  $("#swapOk").addEventListener("click", ()=>{ const id = pendingSwap; pendingSwap = null; closeModal("swapConfirmModal"); if(id) switchOpp(id); });
-  $("#againBtn").addEventListener("click", ()=>{ closeModal("overModal"); resetGame(); });
-  $("#changeBtn").addEventListener("click", ()=>{ closeModal("overModal"); openSelect(); });
-  $("#viewBoardBtn").addEventListener("click", ()=> closeModal("overModal"));
-  $("#penSkip").addEventListener("click", ()=> showPenLines(true));
-  document.addEventListener("keydown", (e)=>{
-    if(e.key !== "Escape") return;
-    if(isOpen("swapConfirmModal")) cancelSwap();
-    else if(isOpen("confirmModal")) closeModal("confirmModal");
-    else if(isOpen("settingsModal")) closeModal("settingsModal");
-    else if(isOpen("rulesModal")) closeRules();
-    else if(isOpen("selectModal")) closeModal("selectModal");
-  });
-
-  $("#wildOnes").checked = state.wildSetting;
-  $("#aiAggro").value = String(save.aggro);
-  $("#aiAggroVal").textContent = String(save.aggro);
-  $("#wildOnes").addEventListener("change", (e)=>{
-    state.wildSetting = e.target.checked;
-    save.wild = state.wildSetting; persist();
-    // 本轮还没人叫时立即生效；否则从下一轮起生效（S6）
-    if(state.phase === "play" && !state.currentBid){
-      state.wildOnes = state.wildSetting;
-      log(`设置：1点万能 = ${state.wildOnes ? "开" : "关"}（本轮起生效）`, "sys");
-    }else if(state.started){
-      log(`设置：1点万能 = ${state.wildSetting ? "开" : "关"}（下一轮起生效）`, "sys");
+  function probBidTrueForAI(qty, face, aiDice, oppDiceCount, extraKnown=0){
+    let known = extraKnown;
+    if(face === 1){
+      for(const v of aiDice) if(v===1) known++;
+      return binomTail(oppDiceCount, 1/6, Math.max(0, qty-known));
     }
-    render();
-  });
-  $("#aiAggro").addEventListener("input", (e)=>{
-    const v = Number(e.target.value);
-    $("#aiAggroVal").textContent = v;
-    state.aiCallThreshold = v/100;
-    save.aggro = v; persist();
-  });
+    for(const v of aiDice){ if(state.wildOnes ? (v===face || v===1) : v===face) known++; }
+    return binomTail(oppDiceCount, state.wildOnes ? 2/6 : 1/6, Math.max(0, qty-known));
+  }
+  const legalBid = (b) => Number.isInteger(b.qty) && Number.isInteger(b.face) && b.qty >= 1 && b.qty <= TOTAL && b.face >= 1 && b.face <= 6;
+  function minHint(cur){
+    if(!cur) return "";
+    if(cur.face < 6) return `至少要 ${cur.qty}个${cur.face+1} 或 ${cur.qty+1}个任意`;
+    if(cur.qty >= TOTAL) return "叫不上去了，只能开";
+    return `至少要 ${cur.qty+1}个任意`;
+  }
+  const rollDice = () => Array.from({length:DICE}, ()=> rndInt(1,6));
+  const bidHTML = (b) => `${b.qty}<small>个</small>${dieHTML(b.face)}`;
 
-  // ---------- 弹层 ----------
-  function isOpen(id){ return $("#"+id).classList.contains("show"); }
-  function openModal(id){
-    $("#"+id).classList.add("show");
-    const f = $("#"+id).querySelector(".bigBtn.primary, .charCard, button");
-    if(f) try { f.focus({preventScroll:true}); } catch(e) {}
-  }
-  function closeModal(id){ $("#"+id).classList.remove("show"); }
-  function closeRules(){
-    closeModal("rulesModal");
-    if(!save.rulesSeen){ save.rulesSeen = true; persist(); }
-  }
-
-  // 这一场是否已经“开始”：有过叫点、结算或轮次推进（整场已结束不算）
-  function gameInProgress(){
-    if(state.phase === "over") return false;
-    return state.round > 1 || !!state.currentBid || !!state.settle || state.phase === "resolving";
-  }
-
-  function openSelect(){
-    const grid = $("#charGrid");
-    grid.innerHTML = "";
-    for(const c of CHARS){
-      const r = charRec(c.id);
-      const lv = lvOf(r.aff);
-      const cur = state.opp === c.id;
-      const b = document.createElement("button");
-      b.className = "charCard" + (cur ? " last" : "");
-      b.dataset.id = c.id;
-      b.style.setProperty("--cc", c.color);
-      b.setAttribute("aria-label", cur ? `${c.name}（${c.type}），当前角色` : `换成${c.name}（${c.type}）`);
-      b.innerHTML =
-        `<img src="${IMG[c.id]}" alt="${c.name}的头像" width="256" height="256" draggable="false">` +
-        (cur ? `<span class="lastTag">当前</span>` : "") +
-        `<span class="cc"><span class="cn"><b>${c.name}</b><span class="ct">${c.type}</span></span>` +
-        `<span class="tg">${c.tagline}</span>` +
-        `<span class="rec">💗 Lv.${lv} ${LV_NAMES[lv-1]} · ${r.w} 胜 ${r.l} 负</span></span>`;
-      b.addEventListener("click", ()=> chooseOpp(c.id));
-      grid.appendChild(b);
-    }
-    $("#selNote").textContent = gameInProgress()
-      ? "这一场已经开始，换成别人会先确认，确认后重新开始一场；点当前角色或「取消」则什么都不变。"
-      : "点一位就换，直接开始新的一场。下次打开会记住你的选择。";
-    openModal("selectModal");
-  }
-
-  let pendingSwap = null;
-  function chooseOpp(id){
-    if(!byId(id)) return;
-    if(id === state.opp){ closeModal("selectModal"); return; }   // 选同一位：只关闭弹层
-    if(gameInProgress()){
-      pendingSwap = id;
-      $("#swName").textContent = byId(id).name;
-      openModal("swapConfirmModal");
-      return;
-    }
-    switchOpp(id);
-  }
-  function cancelSwap(){
-    pendingSwap = null;
-    closeModal("swapConfirmModal");
-    closeModal("selectModal");
-  }
-  function switchOpp(id){
-    clearTimers();                       // 先清掉未执行的定时器（电脑思考 / 惩罚台词等），避免串轮
-    state.opp = id;
-    save.last = id; persist();           // 记住选择，下次打开直接用
-    ["selectModal","swapConfirmModal"].forEach(closeModal);
-    applyOppUI();
-    resetGame();
-    toast(`已换成${byId(id).name}，新的一场开始！`);
-  }
-
-  function applyOppUI(){
-    const c = opp();
-    document.documentElement.style.setProperty("--opp", c.color);
-    $("#oppImg").src = IMG[c.id];
-    $("#oppImg").alt = `${c.name}的头像`;
-    $("#oppName").textContent = c.name;
-    $("#oppType").textContent = c.type;
-    $("#overImg").src = IMG[c.id];
-    renderAff();
-  }
-
-  // ---------- 情绪：台词 / 表情 / 好感 ----------
+  // ---------- 台词 / 表情 / 好感 ----------
   const lastPick = {};
   function pick(arr, key){
     if(!arr || !arr.length) return "";
     let i = Math.floor(fxRand()*arr.length);
     if(arr.length > 1 && lastPick[key] === i) i = (i + 1 + Math.floor(fxRand()*(arr.length-1))) % arr.length;
-    lastPick[key] = i;
-    return arr[i];
+    lastPick[key] = i; return arr[i];
   }
-  let moodTimer = 0;
+  let moodTimer = 0, sayTimer = 0;
   function setMood(m, hold=2800){
-    const av = $("#oppAvatar");
-    av.dataset.mood = m;
-    const tag = $("#moodTag");
-    tag.textContent = MOOD_TAG[m] || "";
-    tag.classList.toggle("on", !!MOOD_TAG[m]);
+    $("#oppAvatar").dataset.mood = m;
     clearTimeout(moodTimer);
     if(m !== "idle" && hold > 0) moodTimer = setTimeout(()=> setMood("idle", 0), hold);
   }
   function say(scene, mood, hold){
-    const c = opp();
-    const t = pick(c.lines[scene], c.id + scene);
-    if(!t) return;
-    const el = $("#bubble");
-    $("#bubbleText").textContent = t;
-    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    const c = opp(), t = pick(c.lines[scene], c.id+scene);
+    if(!t) return "";
+    const el = $("#say");
+    $("#sayText").textContent = t; el.classList.add("on");
+    clearTimeout(sayTimer); sayTimer = setTimeout(()=> el.classList.remove("on"), 3400);
     if(mood) setMood(mood, hold);
+    state.lastLine = { scene, text:t };
     return t;
   }
-  function heartPop(text){
-    const el = $("#heartPop");
-    el.textContent = text;
-    el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
-  }
+  function heartPop(text){ const el = $("#heartPop"); el.textContent = text; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); }
   function renderAff(){
-    const c = opp(), r = charRec(c.id), lv = lvOf(r.aff);
-    const maxed = lv >= LV_NAMES.length;
-    const pct = maxed ? 100 : Math.round((r.aff % PER_LV) / PER_LV * 100);
-    $("#affLv").textContent = `💗 Lv.${lv}`;
-    $("#affName").textContent = LV_NAMES[lv-1];
-    $("#affFill").style.width = pct + "%";
-    $("#affBox").title = `好感度 ${r.aff}（Lv.${lv} ${LV_NAMES[lv-1]}${maxed ? "，已满级" : `，距下一级还差 ${PER_LV - r.aff % PER_LV}`}）\n你每赢一轮 +2，赢下整场 +10，输掉整场也有 +3 陪伴奖励。保存在本机。`;
+    const r = charRec(opp().id), lv = lvOf(r.aff), maxed = lv >= LV_NAMES.length;
+    $("#affLv").textContent = `💗${lv}`;
+    $("#affFill").style.width = (maxed ? 100 : Math.round((r.aff % PER_LV)/PER_LV*100)) + "%";
+    $("#affBox").title = `好感 Lv.${lv}「${LV_NAMES[lv-1]}」：你每赢一轮 +2`;
   }
   function addAff(n){
-    const c = opp(), r = charRec(c.id);
-    const before = lvOf(r.aff);
-    r.aff += n;
-    persist();
-    renderAff();
-    heartPop(`+${n} 💗`);
+    const c = opp(), r = charRec(c.id), before = lvOf(r.aff);
+    r.aff += n; persist(); renderAff(); heartPop(`+${n} 💗`);
     const after = lvOf(r.aff);
-    if(after > before) later(()=> toast(`💗 与${c.name}的好感升到 Lv.${after}「${LV_NAMES[after-1]}」`, 2600), 600);
-    return after;
+    if(after > before) later(()=> toast(`💗 与${c.short}的好感升到 Lv.${after}「${LV_NAMES[after-1]}」`, 2400), 500);
   }
 
-  // ---------- rendering ----------
-  function legalHintFor(cur){
-    if(!cur) return "";
-    const faces = cur.face === 5 ? "6 点" : `${cur.face+1}~6 点`;
-    if(cur.face < 6) return `<b>${cur.qty} 个 ${faces}</b>，或 <b>${cur.qty+1} 个以上</b>任意点数`;
-    return `至少 <b>${cur.qty+1} 个</b>（任意点数）`;
-  }
-  function illegalReason(sel, cur){
-    if(sel.qty < cur.qty) return `数量不能比上家的 ${cur.qty} 个少`;
-    if(sel.face === cur.face) return "和上家的叫点一样，不算更大";
-    if(sel.face === 1) return "同样数量时 1 点最小";
-    return "同样数量时，点数要比上家大";
-  }
-  function totalDice(){ return state.myDiceLeft + state.aiDiceLeft; }
-
+  // ---------- 渲染 ----------
   function render(){
-    const c = opp();
-    const playing = state.phase === "play";
-    const myTurn = playing && state.turn === "me";
-
-    $("#myDiceCount").textContent = state.myDiceLeft;
-    $("#aiDiceCount").textContent = state.aiDiceLeft;
-    renderDiceStrip("#myDice", state.myDice, "me");
-    renderDiceStrip("#aiDice", state.aiDice, "ai");
-
-    // 回合状态
-    let turnTxt, aiTxt;
-    if(state.phase === "resolving"){ turnTxt = "亮牌结算中"; aiTxt = "亮牌中"; }
-    else if(state.phase === "over" || state.phase === "select"){ turnTxt = state.phase === "over" ? "本场已结束" : "选择角色"; aiTxt = "休息中"; }
-    else if(state.turn === "me"){ turnTxt = state.currentBid ? "轮到你：加注或开" : "轮到你先叫"; aiTxt = "等你出手"; }
-    else { turnTxt = `${c.short}思考中…`; aiTxt = "思考中…"; }
-    const tl = $("#turnLbl");
-    tl.textContent = turnTxt;
-    tl.classList.toggle("ai", playing && state.turn === "ai");
-    $("#turnPill").textContent = myTurn ? "轮到你" : (state.phase==="resolving" ? "亮牌中" : (playing ? `等${c.short}` : "—"));
-    $("#turnPill").classList.toggle("on", myTurn);
-    $("#aiStatePill").textContent = aiTxt;
-    $("#aiStatePill").classList.toggle("on", playing && state.turn === "ai");
-    $("#roundLbl").textContent = `第 ${state.round} 轮`;
-
-    const b = state.currentBid;
-    const bt = $("#bidText");
-    if(b){
-      bt.classList.remove("none");
-      bt.innerHTML = `${b.qty} 个 ${b.face} 点 ${dieHTML(b.face)}`;
-      $("#bidWho").textContent = b.by === "me" ? "你叫了" : `${c.name}叫了`;
-    }else{
-      bt.classList.add("none");
-      bt.textContent = "还没有人叫";
-      $("#bidWho").textContent = "";
+    const st = state.settle, myTurn = canInput();
+    $("#myDice").innerHTML = state.myDice.map(v => dieHTML(v, diceCls(v, st))).join("");
+    renderReveal(st);
+    renderScore();
+    $("#meBox").classList.toggle("myTurn", myTurn);
+    $("#oppBox").classList.toggle("herTurn", state.phase === "play" && state.turn === "ai");
+    renderBubble();
+    renderPad();
+  }
+  // 中间大气泡：结算中的叫点 / 她逐字出现 / 玩家输入中 / 当前叫点 / 她在想
+  function renderBubble(){
+    const bub = $("#bubble"), show = $("#bidShow"), sub = $("#resLine");
+    const st = state.settle, b = state.currentBid, inp = state.input;
+    let html = "", from = null, wait = false, draft = false, subHTML = "";
+    if(st){ html = bidHTML(st.bid); from = st.bid.by; }
+    else if(state.typing){ html = state.typing; from = "ai"; }
+    else if(canInput() && inp.qty){
+      html = inp.qty + (inp.stage === "face" ? "<small>个</small>" : ""); from = "me"; draft = true;
+      if(b) subHTML = `上家 ${b.qty}个${b.face}`;
     }
-    const pend = (state.wildSetting !== state.wildOnes) ? `（下一轮起${state.wildSetting?"开":"关"}）` : "";
-    $("#tableInfo").innerHTML = `场上共 <b>${totalDice()}</b> 颗骰子（你 ${state.myDiceLeft} · ${c.short} ${state.aiDiceLeft}）· 1 点万能：${state.wildOnes ? "开" : "关"}${pend}`;
-    $("#ruleMini").innerHTML =
-      (state.wildOnes ? `<b>1 点万能</b>：叫 2~6 点时 1 也算；叫 1 点只数 1。<br/>` : `<b>1 点不万能</b>：只数叫的那个点数。<br/>`) +
-      `<b>更大</b>＝数量更多，或同数量点数更大（1 点最小）。<br/><b>开</b>：够数→开的人输一颗；不够→叫的人输一颗。赢家先叫下一轮。`;
-
-    // 选择区
-    const s = state.selecting;
-    const sv = $("#selValue");
-    if(s.qty && s.face){ sv.classList.remove("empty"); sv.textContent = `${s.qty} 个 ${s.face} 点`; }
-    else if(s.qty){ sv.classList.remove("empty"); sv.textContent = `${s.qty} 个 ? 点`; }
-    else if(s.face){ sv.classList.remove("empty"); sv.textContent = `? 个 ${s.face} 点`; }
-    else { sv.classList.add("empty"); sv.textContent = "请选数量和点数"; }
-
-    const hint = $("#selHint");
-    hint.classList.remove("bad","ok");
-    const total = totalDice();
-    let h = "";
-    let legal = false;
-    if(!playing){
-      h = state.phase === "resolving" ? "亮牌中…" : "";
-    }else if(state.turn !== "me"){
-      h = `等待${c.short}出手…`;
-    }else if(s.qty && s.face){
-      legal = isBidHigher({qty:s.qty, face:s.face}, b);
-      if(!legal){
-        hint.classList.add("bad");
-        h = `✗ ${illegalReason(s, b)}。<br/>要比「${bidStr(b)}」大：${legalHintFor(b)}`;
-      }else{
-        hint.classList.add("ok");
-        h = `✓ 可以叫「${s.qty} 个 ${s.face} 点」`;
-        if(s.qty > total) h += `<br/>⚠ 场上只有 ${total} 颗，叫 ${s.qty} 个一定不成立，被开就输`;
-      }
-    }else if(b){
-      h = `要比「${bidStr(b)}」大：${legalHintFor(b)}。<br/>不信就点「开」。`;
-    }else{
-      h = "本轮你先叫：选数量（几个）和点数，再点「叫」。第一口不能「开」。";
-    }
-    hint.innerHTML = h;
-
-    qtyBtns.forEach(k => {
-      const q = Number(k.dataset.qty);
-      k.classList.toggle("sel", s.qty === q);
-      k.classList.toggle("over", q > total);
-      k.disabled = !myTurn;
-    });
-    faceBtns.forEach(k => {
-      k.classList.toggle("sel", s.face === Number(k.dataset.face));
-      k.disabled = !myTurn;
-    });
-
-    const bidBtn = $("#bidBtn");
-    bidBtn.disabled = !myTurn;
-    bidBtn.classList.toggle("bad", myTurn && !!(s.qty && s.face) && !legal);
-    bidBtn.innerHTML = (myTurn && s.qty && s.face) ? `叫 ${s.qty} 个 ${s.face} 点` : "叫（加注）";
-    $("#callBtn").disabled = !(myTurn && b);
-    $("#minRaiseBtn").disabled = !(myTurn && b);
-    $("#undoBtn").disabled = !(myTurn && state.undoStack.length);
-    $("#clearBtn").disabled = !(myTurn && (s.qty || s.face));
-
-    // 键盘 ↔ 结算说明
-    const showSettle = !!state.settle && (state.phase === "resolving" || state.phase === "over");
-    $("#keypad").hidden = showSettle;
-    $("#settle").hidden = !showSettle;
-    if(showSettle) renderSettle();
+    else if(b){ html = bidHTML(b); from = b.by; }
+    else { html = "…"; from = "ai"; wait = true; }
+    show.className = "bidShow" + (wait ? " wait" : "") + (draft ? " draft" : "");
+    show.innerHTML = html;
+    show.setAttribute("aria-label", show.textContent || "");
+    bub.classList.toggle("fromAi", from === "ai");
+    bub.classList.toggle("fromMe", from === "me");
+    bub.classList.toggle("judged", !!st);
+    sub.innerHTML = subHTML;
   }
-
-  // 修复 B4：按骰子归属显示，不再用“是否隐藏”来补位；亮牌时高亮计入的骰子
-  function renderDiceStrip(sel, diceArr, owner){
-    const el = $(sel);
-    const st = state.settle;
-    const reveal = owner === "me" || !!st;
-    if(!diceArr.length){ el.innerHTML = `<span class="emptyDice">（没有骰子）</span>`; return; }
-    el.innerHTML = diceArr.map(v => {
-      if(!reveal) return dieHTML(0);
-      return dieHTML(v, st ? diceClass(v, st) : "");
-    }).join("");
+  function setHint(t, shake, cls){
+    const h = $("#hint"); h.textContent = t || ""; h.className = "hint" + (cls ? " " + cls : "");
+    if(shake){ void h.offsetWidth; h.classList.add("shake"); }
   }
-  function diceClass(v, st){
-    const f = st.bid.face;
-    if(v === f) return "cnt";
-    if(f !== 1 && st.wild && v === 1) return "wild";
-    return "dim";
-  }
+  function popBubble(){ const el = $("#bubble"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
 
-  function renderSettle(){
-    const st = state.settle, c = opp();
-    const nm = (w) => w === "me" ? "你" : c.name;
-    const meLost = st.loser === "me";
-    const t = $("#stTitle");
-    t.className = "stTitle " + (meLost ? "badr" : "good");
-    t.textContent = `${nm(st.caller)}「开」→ 叫点${st.ok ? "成立" : "不成立"}`;
-    $("#stLine").innerHTML = `📣 <b>${nm(st.bidder)}</b> 叫了 <b>${bidStr(st.bid)}</b>　✋ <b>${nm(st.caller)}</b> 开`;
-    $("#stMy").innerHTML = `<span class="who">你</span>` + st.myDice.map(v => dieHTML(v, diceClass(v, st))).join("");
-    $("#stAi").innerHTML = `<span class="who">${c.short}</span>` + st.aiDice.map(v => dieHTML(v, diceClass(v, st))).join("");
-    let cnt;
-    if(st.bid.face === 1) cnt = `叫的是 1 点：只数 1 点 ${st.nat} 个 → 场上共 <b>${st.cnt}</b> 个`;
-    else if(st.wild) cnt = `${st.bid.face} 点 ${st.nat} 个 + 万能 1 点 ${st.wildCnt} 个 → 场上共 <b>${st.cnt}</b> 个`;
-    else cnt = `${st.bid.face} 点 ${st.nat} 个（1 点不万能）→ 场上共 <b>${st.cnt}</b> 个`;
-    $("#stCount").innerHTML = cnt;
-    $("#stVerdict").innerHTML = `${st.cnt} 个 ${st.ok ? "≥" : "<"} 叫的 ${st.bid.qty} 个 → <b>${st.ok ? "叫点成立，「开」的人输" : "叫点不成立，叫的人输"}</b>`;
-    const left = meLost ? st.myLeft : st.aiLeft;
-    const l = $("#stLoss");
-    l.className = "stLoss" + (meLost ? " me" : "");
-    l.textContent = `${meLost ? "你" : c.name}输了一颗骰子，还剩 ${left} 颗` + (left === 0 ? "（输光了）" : "");
-    if(st.over){
-      $("#stNext").textContent = st.aiLeft === 0 ? `🎉 ${c.name}的骰子输光了，你赢下整场！` : `💥 你的骰子输光了，这一场${c.name}赢了。`;
-      $("#continueBtn").textContent = "查看整场结果 ▶";
-      $("#settleAgainBtn").hidden = state.phase !== "over";
-    }else{
-      $("#stNext").textContent = `下一轮：${nm(st.winner)}先叫（本轮赢家先叫）`;
-      $("#continueBtn").textContent = `继续 ▶ 第 ${state.round + 1} 轮`;
-      $("#settleAgainBtn").hidden = true;
+  // =====================================================================
+  //  输入：计算器式键盘（数量 → 个 → 点数，按完点数自动提交）
+  //  布局：竖屏 5 列（1–5 / 6–0 / 撤 个 开），横屏和桌面 3 列（1–9 / 个 0 撤 / 开）
+  // =====================================================================
+  const KEYS = ["1","2","3","4","5","6","7","8","9","0","undo","ge","call"];
+  const KEY_LABEL = { undo:"撤", ge:"个", call:"开" };
+  const KEY_ARIA = { undo:"撤（退格）", ge:"个", call:"开" };
+  const keyEls = {};
+  function buildPad(){
+    const box = $("#keys"); box.innerHTML = "";
+    for(const k of KEYS){
+      const b = document.createElement("button");
+      const fn = k in KEY_LABEL;
+      b.className = `key ${fn ? "fn" : "num"} k-${k}`;
+      b.dataset.k = k;
+      b.textContent = fn ? KEY_LABEL[k] : k;
+      b.setAttribute("aria-label", fn ? KEY_ARIA[k] : k);
+      b.addEventListener("click", ()=> press(k));
+      box.appendChild(b); keyEls[k] = b;
     }
   }
-
-  // ---------- input ----------
-  function pushUndo(){ state.undoStack.push({ ...state.selecting }); if(state.undoStack.length > 30) state.undoStack.shift(); }
-  function canInput(){ return state.phase === "play" && state.turn === "me"; }
-  function onQtyKey(n){
+  buildPad();
+  const canInput = () => state.phase === "play" && state.turn === "me";
+  // 某个键此刻是否“结构上可按”（不看叫点大小；叫点不够大时照样能按，按了给一行提示）
+  function keyUsable(k){
+    if(!canInput()) return false;
+    const inp = state.input;
+    if(k === "call") return !!state.currentBid && !inp.qty;
+    if(k === "undo") return !!inp.qty;
+    if(k === "ge") return inp.stage === "qty" && !!inp.qty;
+    if(!UI.input.lockImpossible) return true;
+    const d = Number(k);
+    if(inp.stage === "face") return d >= 1 && d <= 6;
+    if(!inp.qty) return d >= 1;                                   // 数量首位不能是 0
+    return inp.qty.length < 2 && Number(inp.qty + k) <= UI.input.maxQty;   // 第二位：只有 1→10 这种
+  }
+  function renderPad(){
+    for(const k of KEYS) keyEls[k].disabled = !keyUsable(k);
+  }
+  function press(k){
     if(!canInput()) return;
-    pushUndo();
-    state.selecting.qty = n;
-    render();
-  }
-  function onFaceKey(f){
-    if(!canInput()) return;
-    pushUndo();
-    state.selecting.face = f;
-    render();
-  }
-  function undo(){
-    if(!canInput() || !state.undoStack.length) return;
-    state.selecting = state.undoStack.pop();
-    render();
-  }
-  function clearSelect(){
-    if(state.selecting.qty || state.selecting.face) pushUndo();
-    state.selecting = { qty:0, face:0 };
-    render();
-  }
-  function minRaise(cur){
-    if(cur.face < 6) return { qty: cur.qty, face: cur.face + 1 };
-    return { qty: cur.qty + 1, face: state.wildOnes ? 2 : 1 };
-  }
-  function pickMinRaise(){
-    if(!canInput() || !state.currentBid) return;
-    pushUndo();
-    state.selecting = minRaise(state.currentBid);
-    render();
-  }
-
-  function canBidWithSelection(){
-    const {qty, face} = state.selecting;
-    if(qty<=0 || face<=0) return false;
-    return isBidHigher({qty, face}, state.currentBid);
-  }
-
-  function isBidHigher(newBid, oldBid){
-    if(!oldBid) return true;
-    if(newBid.qty > oldBid.qty) return true;
-    if(newBid.qty === oldBid.qty && newBid.face > oldBid.face) return true;
-    return false;
-  }
-
-  // ---------- dice + counting ----------
-  function rollDice(count){
-    const arr = [];
-    for(let i=0;i<count;i++) arr.push(rndInt(1,6));
-    return arr;
-  }
-
-  function countForBid(bid, myDice, otherDice){
-    const all = myDice.concat(otherDice);
-    const qty = bid.qty;
-    const face = bid.face;
-
-    let cnt = 0;
-    if(face === 1){
-      // ones-only
-      for(const v of all) if(v===1) cnt++;
-    }else{
-      if(state.wildOnes){
-        for(const v of all) if(v===face || v===1) cnt++;
-      }else{
-        for(const v of all) if(v===face) cnt++;
-      }
+    const inp = state.input;
+    if(k === "call"){ playerCall(); return; }
+    if(k === "undo"){                                             // 撤 = 退格
+      if(inp.stage === "face") inp.stage = "qty"; else inp.qty = inp.qty.slice(0, -1);
+      setHint(""); render(); return;
     }
-    return {cnt, ok: cnt>=qty};
+    if(k === "ge"){
+      if(!inp.qty){ setHint("先输数量", true); return; }
+      const q = Number(inp.qty), cur = state.currentBid;
+      // 这个数量配任何点数都不够大：不进入点数阶段，直接提示
+      if(cur && (q < cur.qty || (q === cur.qty && cur.face === 6))){ setHint(minHint(cur), true); return; }
+      inp.stage = "face"; setHint(""); render(); return;
+    }
+    const d = Number(k);
+    if(inp.stage === "qty"){
+      if(!inp.qty && d === 0){ setHint("数量不能为 0", true); return; }
+      const next = inp.qty + k;
+      if(inp.qty.length >= 2 || Number(next) > UI.input.maxQty){ setHint(`数量最多 ${UI.input.maxQty}，按「个」继续`, true); return; }
+      inp.qty = next; setHint(""); render(); return;
+    }
+    // 点数阶段
+    if(d < 1 || d > 6){ setHint("点数只能是 1–6", true); return; }
+    const bid = { qty:Number(inp.qty), face:d };
+    if(!isBidHigher(bid, state.currentBid)){ setHint(minHint(state.currentBid), true); return; }   // 不合法：不提交
+    if(UI.input.autoSubmit) submitBid(bid);
   }
-
-  // Probability that a bid is true given AI dice and unknown opponent dice count.
-  function probBidTrueForAI(qty, face, aiDice, oppDiceCount){
-    let known = 0;
-    if(face === 1){
-      for(const v of aiDice) if(v===1) known++;
-      const need = Math.max(0, qty - known);
-      const p = 1/6;
-      return binomTail(oppDiceCount, p, need);
-    }else{
-      for(const v of aiDice){
-        if(state.wildOnes){
-          if(v===face || v===1) known++;
-        }else{
-          if(v===face) known++;
-        }
-      }
-      const need = Math.max(0, qty - known);
-      const p = state.wildOnes ? (2/6) : (1/6);
-      return binomTail(oppDiceCount, p, need);
-    }
-  }
-
-  // ---------- turns ----------
-  function playerBid(){
-    if(!canInput()) return;
-    const s = state.selecting;
-    if(!s.qty || !s.face){
-      toast(!s.qty && !s.face ? "先选数量和点数" : (!s.qty ? "还差数量：几个？" : "还差点数：几点？"));
-      shakeHint();
-      return;
-    }
-    if(!canBidWithSelection()){
-      toast(`叫点不够大：${illegalReason(s, state.currentBid)}`);
-      shakeHint();
-      return;
-    }
-    const bid = { qty: s.qty, face: s.face, by:"me" };
-    state.currentBid = bid;
-    log(`你叫：${bid.qty} 个 ${bid.face} 点`, "me");
-    state.selecting = { qty:0, face:0 };
-    state.undoStack = [];
+  function submitBid(bid){
+    state.currentBid = { ...bid, by:"me" };
+    state.input = { qty:"", stage:"qty" };
     state.turn = "ai";
-    render();
-    say("react", "think");
-    later(aiAct, 550);
+    setHint(""); render(); popBubble();
+    aiTurn();
   }
-  function shakeHint(){
-    const h = $("#selHint");
-    h.classList.remove("shake"); void h.offsetWidth; h.classList.add("shake");
-  }
-
   function playerCall(){
     if(!canInput() || !state.currentBid) return;
-    log(`你选择：开！`, "me");
-    say("gotCalled", "shy");
     resolveCall("me");
   }
 
-  function aiAct(){
-    if(state.phase !== "play" || state.turn!=="ai") return;
-    const c = opp();
-
-    // If no bid yet, AI starts with a reasonable one.
-    if(!state.currentBid){
-      const first = aiOpeningBid();
-      state.currentBid = {...first, by:"ai"};
-      log(`${c.name}叫：${first.qty} 个 ${first.face} 点`, "ai");
-      state.turn = "me";
-      render();
-      sayBid(first);
-      return;
-    }
-
+  // =====================================================================
+  //  她叫点：想 1–1.5 秒 → 逐字出现（3 → 3个 → 3个⚅）
+  // =====================================================================
+  function aiTurn(){
+    setMood("think", 0);
+    const [a, b] = UI.ai.thinkMs;
+    later(aiAct, a + fxRand()*(b - a));
+  }
+  // 纯决策（不改状态）：{type:"call"} 或 {type:"bid", bid, open}
+  function aiDecision(){
+    const L = lvl();
+    if(!state.currentBid) return { type:"bid", bid:aiOpeningBid(), open:true };
     const b = state.currentBid;
-    const pTrue = probBidTrueForAI(b.qty, b.face, state.aiDice, state.myDiceLeft);
-
-    const threshold = state.aiCallThreshold; // call if bid seems unlikely
-    // add a bit of randomness
-    const jitter = (Math.random()*0.10 - 0.05);
-    const willCall = (pTrue + jitter) < threshold;
-
-    if(willCall){
-      log(`${c.name}选择：开！（她估计你的叫点成立概率≈${Math.round(pTrue*100)}%）`, "ai");
-      say("callYou", "smug");
-      resolveCall("ai");
-      return;
-    }
-
-    // Otherwise raise
+    const pTrue = probBidTrueForAI(b.qty, b.face, state.aiDice, DICE, (L.readCall && b.by === "me") ? L.readCall : 0);
+    const jitter = (rng()*2 - 1) * L.jitter;
+    if((pTrue + jitter) < L.callTh) return { type:"call" };
     const raise = aiChooseRaise();
-    if(!raise){
-      log(`${c.name}犹豫后选择：开！`, "ai");
-      say("callYou", "smug");
-      resolveCall("ai");
-      return;
-    }
-    state.currentBid = {...raise, by:"ai"};
-    log(`${c.name}加注：${raise.qty} 个 ${raise.face} 点`, "ai");
-    state.turn = "me";
-    render();
-    sayBid(raise);
+    return raise ? { type:"bid", bid:raise, open:false } : { type:"call" };
   }
-  // 台词类型只看她自己的叫点有多“虚”（纯计算，不消耗随机数，不影响决策）
+  function aiAct(){
+    if(state.phase !== "play" || state.turn !== "ai") return;
+    const d = aiDecision();
+    if(d.type === "call"){ state.stats.aiCalls++; resolveCall("ai"); return; }
+    if(d.open) state.stats.aiOpens++; else state.stats.aiRaises++;
+    typeBid(d.bid);
+  }
+  function typeBid(bid){
+    const prev = state.currentBid ? { qty:state.currentBid.qty, face:state.currentBid.face } : null;
+    const steps = [`${bid.qty}`, `${bid.qty}<small>个</small>`];
+    let i = 0;
+    const step = () => {
+      if(state.phase !== "play" || state.turn !== "ai") return;
+      if(i < steps.length){
+        state.typing = steps[i]; render(); if(i === 0) popBubble();
+        i++; later(step, UI.ai.typeStepMs); return;
+      }
+      // 最后一步：完整叫点，正式生效
+      state.typing = null;
+      if(!legalBid(bid) || !isBidHigher(bid, prev)) state.stats.illegalAi++;
+      state.stats.aiBids.push({ prev, bid:{...bid} });
+      state.currentBid = { ...bid, by:"ai" };
+      state.turn = "me";
+      render(); sayBid(bid);
+    };
+    step();
+  }
   function sayBid(bid){
-    const p = probBidTrueForAI(bid.qty, bid.face, state.aiDice, state.myDiceLeft);
-    if(p >= 0.7) say("bidSure", "smug");
-    else if(p >= 0.4) say("bidProbe", "think");
-    else say("bidBluff", "happy");
+    const p = probBidTrueForAI(bid.qty, bid.face, state.aiDice, DICE);
+    if(p >= 0.7) say("bidSure", "smug"); else if(p >= 0.4) say("bidProbe", "think"); else say("bidBluff", "happy");
   }
-
   function aiOpeningBid(){
-    // pick a face based on its dice (including wild ones if enabled)
     const counts = Array(7).fill(0);
     for(const v of state.aiDice) counts[v]++;
     let bestFace = 2, bestScore = -1;
     for(let f=2; f<=6; f++){
-      let score = counts[f] + (state.wildOnes ? counts[1]*0.8 : 0);
-      if(score > bestScore){ bestScore = score; bestFace = f; }
+      const sc = counts[f] + (state.wildOnes ? counts[1]*0.8 : 0);
+      if(sc > bestScore){ bestScore = sc; bestFace = f; }
     }
-    // conservative qty around 2-3
-    const qty = Math.max(1, Math.min(3, Math.round(bestScore)));
-    return {qty, face: bestFace};
+    return { qty: Math.max(1, Math.min(3, Math.round(bestScore))), face: bestFace };
   }
-
   function aiChooseRaise(){
-    const cur = state.currentBid;
-    // generate candidate raises (next few legal bids)
-    const candidates = [];
-    for(let qty=cur.qty; qty<=cur.qty+2; qty++){
-      for(let face=1; face<=6; face++){
-        const nb = {qty, face};
-        if(isBidHigher(nb, cur)) candidates.push(nb);
-      }
-    }
-    if(candidates.length===0){
-      for(let face=1; face<=6; face++){
-        candidates.push({qty:cur.qty+1, face});
-      }
-    }
-
-    // choose a bid whose truth probability is moderate (bluffy but not insane)
-    let best = null;
-    let bestDist = 1e9;
-
-    for(const c of candidates){
-      const p = probBidTrueForAI(c.qty, c.face, state.aiDice, state.myDiceLeft);
-      const dist = Math.abs(p - 0.55);
-      const jump = (c.qty-cur.qty)*0.15 + (c.face-cur.face>0?0.02:0);
-      const score = dist + jump + (Math.random()*0.03);
-      if(score < bestDist){
-        bestDist = score;
-        best = c;
-      }
+    const L = lvl(), cur = state.currentBid, cands = [];
+    for(let q=cur.qty; q<=Math.min(TOTAL, cur.qty+2); q++)       // 数量上限 10
+      for(let f=1; f<=6; f++){ const nb = {qty:q, face:f}; if(isBidHigher(nb, cur)) cands.push(nb); }
+    if(!cands.length) return null;
+    const readFace = cur.by === "me" ? cur.face : 0;
+    let best = null, bestScore = 1e9;
+    for(const c of cands){
+      const extra = (L.readBid && c.face === readFace) ? L.readBid : 0;
+      const p = probBidTrueForAI(c.qty, c.face, state.aiDice, DICE, extra);
+      const sc = Math.abs(p - L.target) + (c.qty-cur.qty)*L.jump + (c.face-cur.face>0 ? 0.02 : 0) + rng()*L.noise;
+      if(sc < bestScore){ bestScore = sc; best = c; }
     }
     return best;
   }
 
-  // ---------- resolve ----------
-  function resolveCall(caller){
-    // 修复 B3：只在对局中且有叫点时结算一次，并立即进入“结算中”锁定所有操作
-    if(state.phase !== "play" || !state.currentBid) return;
-    state.phase = "resolving";
-    const c = opp();
+  // =====================================================================
+  //  计分：胜局徽、积分、先手
+  // =====================================================================
+  function scoreReset(){
+    state.wins = { me:0, ai:0 }; state.settled = 0; state.score = UI.score.start;
+    state.turn = UI.score.starter === "me" ? "me" : "ai";
+  }
+  function scoreApply(winner){
+    state.wins[winner]++;
+    state.settled++;
+    const v = state.score + (winner === "me" ? UI.score.win : UI.score.lose);
+    state.score = UI.score.floor == null ? v : Math.max(UI.score.floor, v);
+    state.turn = nextStarter(winner);
+  }
+  function nextStarter(winner){
+    switch(UI.score.starter){
+      case "me": return "me";
+      case "winner": return winner;
+      case "loser": return winner === "me" ? "ai" : "me";
+      default: return "ai";                          // "ai"：每轮她先叫
+    }
+  }
+  function renderScore(){
+    const showBadge = UI.score.badge !== "hidden";
+    $("#myWins").hidden = !showBadge; $("#aiWins").hidden = !showBadge;
+    $("#myWins").textContent = state.wins.me;
+    $("#aiWins").textContent = state.wins.ai;
+    $(".score").hidden = !UI.score.show;
+    $("#score").textContent = state.score;
+  }
+  function bumpBadge(who){
+    const badge = $(who === "me" ? "#myWins" : "#aiWins");
+    badge.classList.remove("up"); void badge.offsetWidth; badge.classList.add("up");
+  }
 
+  // =====================================================================
+  //  结算展示：骰盅上升淡出 → 0.8 秒后「胜利 / 失败」大字 → 约 4 秒自动下一轮（点任意处立即继续）
+  // =====================================================================
+  function computeSettle(caller){
     const bid = state.currentBid;
     const res = countForBid(bid, state.myDice, state.aiDice);
-    const bidder = bid.by; // "me" or "ai"
-    const bidTrue = res.ok;
-
-    let nat = 0, wildCnt = 0;
-    for(const v of state.myDice.concat(state.aiDice)){
-      if(v === bid.face) nat++;
-      else if(bid.face !== 1 && state.wildOnes && v === 1) wildCnt++;
-    }
-
-    log(`摊牌：场上共有 ${res.cnt} 个（按规则计数）「${bid.face}点」`, "sys");
-
-    // If bid is true => caller loses; else bidder loses
-    let loser;
-    if(bidTrue){
-      loser = caller;
-      log(`结果：叫点成立！「开」的人输一颗骰子。`, "sys");
-    }else{
-      loser = bidder;
-      log(`结果：叫点不成立！叫的人输一颗骰子。`, "sys");
-    }
-
-    if(loser==="me") state.myDiceLeft = Math.max(0, state.myDiceLeft - 1);
-    else state.aiDiceLeft = Math.max(0, state.aiDiceLeft - 1);
-    log(`${loser==="me" ? "你" : c.name}输一颗，还剩 ${loser==="me" ? state.myDiceLeft : state.aiDiceLeft} 颗。`, loser==="me" ? "warn" : "sys");
-
-    // score just for fun
-    state.score = Math.max(0, state.score + (loser==="ai" ? 8 : -6));
-    $("#score").textContent = state.score;
-
-    // next starter: winner starts next round
-    const winner = (loser==="me") ? "ai" : "me";
-    state.turn = winner;
-
-    const over = state.myDiceLeft===0 || state.aiDiceLeft===0;
-    state.settle = {
-      bid: {...bid}, caller, bidder, cnt: res.cnt, ok: bidTrue, loser, winner, over,
-      wild: state.wildOnes, nat, wildCnt,
-      myDice: state.myDice.slice(), aiDice: state.aiDice.slice(),
-      myLeft: state.myDiceLeft, aiLeft: state.aiDiceLeft,
-      at: performance.now()
-    };
-
-    const badge = $(loser==="me" ? "#myDiceCount" : "#aiDiceCount");
-    badge.classList.remove("lost"); void badge.offsetWidth; badge.classList.add("lost");
-
-    if(over){
-      const youWin = state.aiDiceLeft===0;
-      state.turn = "none";
-      log(youWin ? `🎉 你赢了！${c.name}没骰子了。` : "💥 你输了！你没骰子了。", youWin ? "sys" : "warn");
-      const r = charRec(c.id);
-      if(youWin) r.w++; else r.l++;
-      state.settle.affGain = youWin ? 10 : 3;
-      persist();
-      render();
-      state.settle.endLine = say(youWin ? "gameYouWin" : "gameYouLose", youWin ? "shy" : "smug", 0);
-      addAff(state.settle.affGain);
-    }else{
-      render();
-      if(loser === "ai"){
-        // 玩家赢下一轮：夸奖 + 好感
-        addAff(2);
-        later(()=> say("roundYouWin", "shy"), 900);
-      }else{
-        later(()=> say("roundYouLose", "happy"), 900);
-      }
-    }
-    const cb = $("#continueBtn");
-    if(cb && window.matchMedia("(min-width:900px)").matches) try { cb.focus({preventScroll:true}); } catch(e) {}
+    const winner = res.ok ? bid.by : caller;          // 叫点成立：叫的人赢；不成立：开的人赢
+    const st = { bid:{...bid}, caller, cnt:res.cnt, ok:res.ok, winner, wild:state.wildOnes, at:performance.now(),
+                 myDice:state.myDice.slice(), aiDice:state.aiDice.slice() };
+    st.text = UI.settle.sumTpl.replace(/\{(\w+)\}/g, (m,k) => ({cnt:st.cnt, face:st.bid.face, qty:st.bid.qty})[k] ?? m);
+    return st;
   }
-
-  function onContinue(){
-    if(state.phase === "over"){ openModal("overModal"); return; }
-    if(state.phase !== "resolving" || !state.settle) return;
-    // 防误触：亮牌后 0.6 秒内忽略「继续」（避免连点「开」时直接跳过结算说明）
-    if(performance.now() - (state.settle.at || 0) < 600) return;
-    if(state.settle.over){ state.phase = "over"; render(); showOver(); return; }
+  function diceCls(v, st){
+    if(!st || UI.settle.highlight === "none") return "";
+    if(v === st.bid.face) return "cnt";
+    if(st.wild && st.bid.face !== 1 && v === 1) return "wild";
+    return UI.settle.highlight === "markNoDim" ? "" : "dim";
+  }
+  // 她的骰子：平时骰盅罩住（DOM 里不放点数），结算时揭开。新一轮直接盖回，无动画。
+  function renderReveal(st){
+    $("#aiDice").innerHTML = st ? state.aiDice.map(v => dieHTML(v, diceCls(v, st))).join("") : state.aiDice.map(()=> dieHTML(0)).join("");
+    $("#oppDice").classList.toggle("open", !!st);
+  }
+  function showVerdict(st){
+    const v = $("#verdict"), win = st.winner === "me", t = win ? "胜利" : "失败";
+    v.className = "verdict " + (win ? "win" : "lose");
+    v.innerHTML = `<span data-text="${t}">${t}</span><div class="vSum">${st.text}</div>`;   // 大字 + 一行小字“共 N 个X”
+    v.setAttribute("aria-label", t);
+    void v.offsetWidth; v.classList.add("on");
+    $(".center").classList.add("vOn");          // 大字出现：提示行和叫点气泡淡出，小字由大字下方那行接管
+    state.verdictShown = t;
+  }
+  function hideVerdict(){ const v = $("#verdict"); v.className = "verdict"; v.innerHTML = ""; $(".center").classList.remove("vOn"); state.verdictShown = null; }
+  function reactToSettle(st){
+    const c = opp(), caller = st.caller, d = UI.settle.reactDelayMs;
+    say(caller === "me" ? "gotCalled" : "callYou", caller === "me" ? "shy" : "smug");
+    if(st.winner === "me"){
+      state.loseStreak = 0;
+      const r = charRec(c.id); r.w++; persist();
+      addAff(2);
+      later(()=> say("roundYouWin", "shy"), d);
+      if(state.wins.me % UI.penalty.every === 0) state.penaltyDue = true;
+    }else{
+      state.loseStreak++;
+      const r = charRec(c.id); r.l++; persist();
+      const streak = state.loseStreak >= STREAK_EVERY && state.loseStreak % STREAK_EVERY === 0;
+      later(()=> say(streak ? "streak" : "roundYouLose", "happy"), d);
+    }
+  }
+  // 开牌：只结算一次；结算中铺一层透明遮罩锁定输入，点遮罩（任意处）继续
+  function resolveCall(caller){
+    if(state.phase !== "play" || !state.currentBid) return;
+    state.phase = "resolving";
+    clearTimers();
+    state.typing = null; state.input = { qty:"", stage:"qty" };
+    const st = computeSettle(caller);
+    scoreApply(st.winner);
+    state.settle = st;
+    setHint(st.text, false, "sum"); render();
+    $("#mask").classList.add("on");
+    bumpBadge(st.winner);
+    reactToSettle(st);
+    later(()=> showVerdict(st), UI.settle.artDelayMs);
+    later(advance, UI.settle.autoMs);
+  }
+  function advance(){
+    if(state.phase !== "resolving") return;
+    $("#mask").classList.remove("on");
+    hideVerdict();
+    if(state.penaltyDue){ state.penaltyDue = false; showPenalty(); return; }
     nextRound();
   }
-
+  $("#mask").addEventListener("click", ()=>{
+    if(state.phase !== "resolving" || !state.settle) return;
+    if(performance.now() - state.settle.at < UI.settle.tapLockMs) return;   // 防连点直接跳过结算
+    advance();
+  });
+  // 每轮开始：不做摇骰动画，直接刷新；玩家 5 颗亮出，她的 5 颗被骰盅罩住
+  function newDeal(){
+    state.settle = null; state.typing = null;
+    state.currentBid = null;
+    state.input = { qty:"", stage:"qty" };
+    state.wildOnes = state.wildSetting;
+    state.myDice = rollDice(); state.aiDice = rollDice();
+    $("#mask").classList.remove("on"); hideVerdict();
+    setHint(""); render();
+    if(state.turn === "ai") aiTurn();
+  }
   function nextRound(){
-    state.phase = "play";
-    state.settle = null;
-    state.round += 1;
-    state.currentBid = null;
-    state.selecting = {qty:0, face:0};
-    state.undoStack = [];
-    state.wildOnes = state.wildSetting;
-
-    // roll new dice for each based on dice left
-    state.myDice = rollDice(state.myDiceLeft);
-    state.aiDice = rollDice(state.aiDiceLeft);
-
-    log(`—— 第 ${state.round} 轮开始（${state.turn==="me" ? "你" : opp().name}先叫：上一轮赢家先叫） ——`, "sys");
-
-    render();
-
-    if(state.turn==="ai"){
-      setMood("think", 0);
-      later(aiAct, 550);
-    }
-  }
-
-  // ---------- 整场结果 + 小惩罚 ----------
-  let penCur = null, penShown = 0;
-  function showOver(){
-    const c = opp(), st = state.settle;
-    const youWin = state.aiDiceLeft === 0;
-    const r = charRec(c.id), lv = lvOf(r.aff);
-    $("#overImg").src = IMG[c.id];
-    $("#overAvatar").dataset.mood = youWin ? "shy" : "smug";
-    $("#overTitle").textContent = youWin ? "🎉 你赢了这一场！" : "💥 这一场你输了";
-    $("#overSub").textContent = `共 ${state.round} 轮 · 你剩 ${state.myDiceLeft} 颗 · ${c.short}剩 ${state.aiDiceLeft} 颗 · 积分 ${state.score}`;
-    $("#overAff").textContent = `💗 好感 +${st ? st.affGain : 0}${youWin ? "（赢下整场）" : "（陪伴奖励）"} · ${c.name} Lv.${lv} ${LV_NAMES[lv-1]} · 战绩 ${r.w} 胜 ${r.l} 负`;
-    const bubbleTxt = (st && st.endLine) || "";
-    if(youWin){
-      penCur = c.pens[Math.floor(fxRand()*c.pens.length)];
-      penShown = 0;
-      $("#overSay").textContent = `${c.name}：${bubbleTxt || pick(c.lines.gameYouWin, c.id+"gw")}`;
-      $("#penName").textContent = `${c.name}的小惩罚：${penCur.icon} ${penCur.name}`;
-      $("#penLines").innerHTML = "";
-      $("#penBox").hidden = false;
-      $("#penSkip").hidden = false;
-      $("#overAvatar").dataset.mood = penCur.mood;
-      showPenLines(false);
-    }else{
-      penCur = null;
-      $("#penBox").hidden = true;
-      $("#overSay").innerHTML = "";
-      $("#overSay").textContent = `${c.name}：${bubbleTxt || pick(c.lines.gameYouLose, c.id+"gl")}`;
-      const enc = document.createElement("div");
-      enc.style.cssText = "margin-top:6px;font-size:13px;color:#7c2d12";
-      enc.textContent = "小提示：先数数自己手里有几个，再估算对方大约有多少（每颗约 1/3 机会是某个点数或万能 1），叫得太大就果断「开」！";
-      $("#overSay").appendChild(enc);
-    }
-    openModal("overModal");
-  }
-  function showPenLines(all){
-    if(!penCur) return;
-    const ol = $("#penLines");
-    const step = () => {
-      if(!penCur || penShown >= penCur.lines.length){ $("#penSkip").hidden = true; return; }
-      const li = document.createElement("li");
-      li.textContent = penCur.lines[penShown++];
-      ol.appendChild(li);
-      if(penShown >= penCur.lines.length) $("#penSkip").hidden = true;
-    };
-    if(all){ while(penCur && penShown < penCur.lines.length) step(); return; }
-    step();
-    const tick = () => { if(penCur && penShown < penCur.lines.length && isOpen("overModal")){ step(); later(tick, 1400); } };
-    later(tick, 1400);
-  }
-
-  // ---------- start/reset ----------
-  function startGame(){
     clearTimers();
-    logEl.innerHTML = "";
-    state.myDiceLeft = 5;
-    state.aiDiceLeft = 5;
-    state.round = 1;
-    state.currentBid = null;
-    state.selecting = {qty:0, face:0};
-    state.undoStack = [];
-    state.turn = "me";
     state.phase = "play";
-    state.settle = null;
-    state.started = true;
-    state.score = 100;
-    state.wildOnes = state.wildSetting;
-    penCur = null;
-    $("#score").textContent = state.score;
-
-    state.myDice = rollDice(state.myDiceLeft);
-    state.aiDice = rollDice(state.aiDiceLeft);
-
-    const c = opp();
-    log(`欢迎来到大话骰！你的对手是${c.name}（${c.type}）。`, "sys");
-    log("第 1 轮由你先叫：选数量和点数，再点「叫」；觉得对方吹牛就点「开」。", "sys");
-    render();
-    say("greet", "happy");
+    state.round += 1;
+    newDeal();
   }
 
-  function resetGame(){
-    // keep settings
-    state.wildSetting = $("#wildOnes").checked;
-    state.aiCallThreshold = Number($("#aiAggro").value)/100;
-    ["overModal","confirmModal"].forEach(closeModal);
-    startGame();
+  // ---------- 小惩罚（玩家每累计赢 5 轮一次；按钮始终是「跳过」，台词放完自动结束） ----------
+  let pen = null, penShown = 0;
+  function showPenalty(){
+    const c = opp();
+    state.phase = "penalty";
+    pen = c.pens[Math.floor(fxRand()*c.pens.length)]; penShown = 0;
+    $("#penImg").src = IMG[c.id]; $("#penImg").alt = `${c.name}的头像`;
+    $("#penAvatar").dataset.mood = pen.mood;
+    $("#penTitle").textContent = `${c.name}的小惩罚：${pen.icon} ${pen.name}`;
+    $("#penSub").textContent = pick(c.lines.penIntro, c.id+"pi") + `（你已赢 ${state.wins.me} 轮）`;
+    $("#penLines").innerHTML = "";
+    openModal("penModal");
+    addAff(5);
+    const step = () => {
+      if(!pen || state.phase !== "penalty") return;
+      const li = document.createElement("li"); li.textContent = pen.lines[penShown++]; $("#penLines").appendChild(li);
+      if(penShown < pen.lines.length) later(step, UI.penalty.lineMs); else later(closePenalty, UI.penalty.autoCloseMs);
+    };
+    later(step, 400);
+  }
+  function closePenalty(){
+    if(state.phase !== "penalty") return;
+    pen = null; closeModal("penModal");
+    state.phase = "resolving";
+    nextRound();
+  }
+  $("#penBtn").addEventListener("click", closePenalty);
+
+  // ---------- 开局 / 重开 / 换人 ----------
+  function startSession(){
+    clearTimers();
+    ["penModal","confirmModal"].forEach(closeModal);
+    pen = null;
+    scoreReset(); state.loseStreak = 0;
+    state.round = 1; state.phase = "play"; state.penaltyDue = false;
+    say("greet", "happy");
+    newDeal();
+  }
+  function applyOppUI(){
+    const c = opp();
+    document.documentElement.style.setProperty("--opp", c.color);
+    $("#oppImg").src = IMG[c.id]; $("#oppImg").alt = `${c.name}的头像`;
+    $("#oppName").textContent = c.name;
+    renderAff();
+  }
+  function switchOpp(id){
+    closeModal("selectModal");
+    if(!byId(id) || id === state.opp) return;
+    state.opp = id; save.last = id; persist();
+    applyOppUI(); startSession();
+  }
+
+  // ---------- 弹层 ----------
+  const isOpen = (id) => $("#"+id).classList.contains("show");
+  function openModal(id){ $("#"+id).classList.add("show"); }
+  function closeModal(id){ $("#"+id).classList.remove("show"); }
+  function openSelect(){
+    const grid = $("#charGrid"); grid.innerHTML = "";
+    for(const c of CHARS){
+      const r = charRec(c.id), lv = lvOf(r.aff), cur = c.id === state.opp;
+      const b = document.createElement("button");
+      b.className = "charCard" + (cur ? " cur" : ""); b.dataset.id = c.id;
+      b.style.setProperty("--cc", c.color);
+      b.setAttribute("aria-label", cur ? `${c.name}，当前角色` : `换成${c.name}`);
+      b.innerHTML = `<img src="${IMG[c.id]}" alt="" width="256" height="256" draggable="false"><b>${c.name}</b><span class="ct">${c.type}</span><span class="lv">💗 Lv.${lv} ${LV_NAMES[lv-1]}</span>`;
+      b.addEventListener("click", ()=> switchOpp(c.id));
+      grid.appendChild(b);
+    }
+    openModal("selectModal");
+  }
+  $("#swapBtn").addEventListener("click", openSelect);
+  $("#selectClose").addEventListener("click", ()=> closeModal("selectModal"));
+  $("#gearBtn").addEventListener("click", ()=> openModal("settingsModal"));
+  $("#closeSettings").addEventListener("click", ()=> closeModal("settingsModal"));
+  $("#helpBtn").addEventListener("click", (e)=>{
+    const box = $("#helpBox"); box.hidden = !box.hidden; e.currentTarget.setAttribute("aria-expanded", String(!box.hidden));
+  });
+  $("#restartBtn").addEventListener("click", ()=> openModal("confirmModal"));
+  $("#confirmOk").addEventListener("click", ()=>{ closeModal("confirmModal"); startSession(); });
+  $("#confirmCancel").addEventListener("click", ()=> closeModal("confirmModal"));
+  ["settingsModal","selectModal","confirmModal"].forEach(id =>
+    $("#"+id).addEventListener("click", (e)=>{ if(e.target === e.currentTarget) closeModal(id); }));
+  document.addEventListener("keydown", (e)=>{
+    if(e.key !== "Escape") return;
+    if(isOpen("penModal")) closePenalty();
+    ["confirmModal","selectModal","settingsModal"].forEach(closeModal);
+  });
+  // 设置：1 点万能
+  $("#wildOnes").checked = state.wildSetting;
+  $("#wildOnes").addEventListener("change", (e)=>{
+    state.wildSetting = e.target.checked; save.wild = state.wildSetting; persist();
+    const now = state.phase === "play" && !state.currentBid && !state.typing;   // 本轮还没人叫：立即生效
+    if(now) state.wildOnes = state.wildSetting;
+    toast(`1 点万能：${state.wildSetting ? "开" : "关"}${now ? "" : "（下一轮生效）"}`);
+    render();
+  });
+  // 设置：难度（立即生效，记住在本机）
+  function setLevel(id){
+    if(!AI_LEVELS[id]) return;
+    state.level = id; save.level = id; persist();
+    document.querySelectorAll("#levelSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.level === id)));
+  }
+  document.querySelectorAll("#levelSeg button").forEach(b => b.addEventListener("click", ()=> setLevel(b.dataset.level)));
+  setLevel(state.level);
+  if(DEBUG){
+    $("#peekBtn").hidden = false;
+    $("#peekBtn").addEventListener("click", ()=> toast(`你：${state.myDice.join(" ")}　她：${state.aiDice.join(" ")}`, 2200));
   }
 
   if(TEST){
-    window.__dhs = { state, isBidHigher, countForBid, probBidTrueForAI, timers, chars: CHARS.map(c=>c.id) };
+    window.__dhs = {
+      state, UI, AI_LEVELS, isBidHigher, countForBid, probBidTrueForAI, minHint, timers, chars: CHARS.map(c=>c.id),
+      setSeed(n){ rng = mulberry32(n); },
+      setAutoMs(ms){ UI.settle.autoMs = ms; },
+      setFast(on){ UI.ai.thinkMs = on ? [120,160] : [1000,1500]; UI.ai.typeStepMs = on ? 40 : 260; UI.settle.artDelayMs = on ? 150 : 800; },
+      setDice(my, ai){ state.myDice = my.slice(); state.aiDice = ai.slice(); render(); },
+      setLevel, press, advance, nextRound, resolveCall, aiDecision, rollDice
+    };
   }
 
-  // init：直接进入主页面开局（默认夏小柚，或上次选的角色）；不自动弹选择界面和规则
+  // 直接进主页面（上次角色，默认夏小柚），不弹任何层
   applyOppUI();
-  startGame();
+  startSession();
 })();
 </script>
 </body>
